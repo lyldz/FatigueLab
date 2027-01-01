@@ -1,4 +1,9 @@
 # FatigueLab — R8 / ProGuard kuralları
+#
+# Aşama 2 notu: Veri, güvenlik ve REST API katmanı eklendi. Aşağıdaki kurallar
+# şimdilik Room, kotlinx.serialization, Ktor/OkHttp ve DataStore için güvenli
+# bir taban sağlar. Ayrıntılı R8 küçültme/optimizasyon doğrulaması ve release
+# build testleri Aşama 6'da tamamlanacaktır.
 
 # Kotlin metadata ve coroutines
 -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
@@ -29,10 +34,19 @@
 -dontwarn org.conscrypt.**
 -dontwarn org.bouncycastle.**
 -dontwarn org.openjsse.**
+-dontwarn okhttp3.**
+-dontwarn okio.**
+-dontwarn org.conscrypt.**
+-keepclassmembers class io.ktor.** { volatile <fields>; }
+-keep class io.ktor.client.engine.okhttp.** { *; }
 
-# Room
+# Room: veritabanı, entity ve DAO sınıfları
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class com.fatiguelab.app.data.local.** { *; }
 -dontwarn androidx.room.paging.**
+
+# DataStore Preferences
+-dontwarn androidx.datastore.**
 
 # WorkManager
 -keep class * extends androidx.work.ListenableWorker {
