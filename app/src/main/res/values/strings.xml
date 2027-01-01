@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FatigueLab</string>
+
+    <!-- Alt gezinme sekmeleri -->
+    <string name="nav_workout">Antrenman</string>
+    <string name="nav_muscle_map">Kas Haritası</string>
+    <string name="nav_analytics">Analiz</string>
+    <string name="nav_settings">Ayarlar</string>
+
+    <!-- Ekran başlıkları ve açıklamaları -->
+    <string name="dashboard_title">Antrenman</string>
+    <string name="dashboard_description">Antrenman kayıtlarınızı ve günlük kas yorgunluğu özetinizi buradan takip edeceksiniz.</string>
+    <string name="muscle_map_title">Kas Haritası</string>
+    <string name="muscle_map_description">Bölgelere göre yorgunluk ve toparlanma durumunuzu termal renkli kas haritası üzerinde göreceksiniz.</string>
+    <string name="analytics_title">Analiz</string>
+    <string name="analytics_description">MSS yükü, adaptasyon ve yorgunluk eğilimleriniz burada ayrıntılı olarak analiz edilecek.</string>
+    <string name="settings_title">Ayarlar</string>
+    <string name="settings_description">Hesap, veri kaynakları ve uygulama tercihlerinizi bu bölümden yöneteceksiniz.</string>
+
+    <!-- Aşama 1 yer tutucu metinleri -->
+    <string name="stage_badge">AŞAMA 1 • TEMEL ALTYAPI</string>
+    <string name="stage_placeholder_note">Bu ekranın içeriği sonraki aşamalarda etkinleştirilecek.</string>
+</resources>
