@@ -1,0 +1,37 @@
+# Gradle / build outputs
+.gradle/
+build/
+app/build/
+**/build/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+
+# Local configuration (contains machine-specific SDK paths)
+local.properties
+
+# IDE files
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# Android build artifacts
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+captures/
+release/
+
+# Signing material
+*.keystore
+*.jks
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+*~
