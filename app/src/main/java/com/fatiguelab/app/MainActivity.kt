@@ -24,6 +24,9 @@ class MainActivity : ComponentActivity() {
 
         val container = FatigueLabContainer.getInstance(this)
         lifecycleScope.launch {
+            // Aşama 2 takibi: ilk açılışta openGym kataloğunu Room'a seed et.
+            runCatching { container.ensureCatalogSeeded() }
+            // Aşama 3 takibi: aktif veri kaynağı moduna göre işi zamanla.
             FatigueWorkScheduler.scheduleForCurrentMode(
                 context = this@MainActivity,
                 appPreferencesStore = container.appPreferencesStore,

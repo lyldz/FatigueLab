@@ -3,26 +3,252 @@
     <string name="app_name">FatigueLab</string>
 
     <!-- Alt gezinme sekmeleri -->
-    <string name="nav_workout">Antrenman</string>
+    <string name="nav_overview">Genel Bakış</string>
+    <string name="nav_workouts">Antrenmanlar</string>
     <string name="nav_muscle_map">Kas Haritası</string>
-    <string name="nav_analytics">Analiz</string>
+    <string name="nav_progress">Gelişim</string>
     <string name="nav_settings">Ayarlar</string>
+    <string name="nav_about">Hakkında</string>
 
-    <!-- Ekran başlıkları ve açıklamaları -->
-    <string name="dashboard_title">Antrenman</string>
-    <string name="dashboard_description">Antrenman kayıtlarınızı ve günlük kas yorgunluğu özetinizi buradan takip edeceksiniz.</string>
-    <string name="muscle_map_title">Kas Haritası</string>
-    <string name="muscle_map_description">Bölgelere göre yorgunluk ve toparlanma durumunuzu termal renkli kas haritası üzerinde göreceksiniz.</string>
-    <string name="analytics_title">Analiz</string>
-    <string name="analytics_description">MSS yükü, adaptasyon ve yorgunluk eğilimleriniz burada ayrıntılı olarak analiz edilecek.</string>
+    <!-- Ortak -->
+    <string name="common_retry">Tekrar dene</string>
+    <string name="common_refresh">Yenile</string>
+    <string name="common_loading">Yükleniyor…</string>
+    <string name="common_back">Geri</string>
+    <string name="common_error">Bir sorun oluştu.</string>
+    <string name="common_drawer_open">Menüyü aç</string>
+    <string name="common_drawer_close">Menüyü kapat</string>
+    <string name="common_kg">kg</string>
+    <string name="common_min">dk</string>
+
+    <!-- İlk açılış / Onboarding -->
+    <string name="onboarding_badge">İLK KURULUM</string>
+    <string name="onboarding_title">FatigueLab\'a Hoş Geldiniz</string>
+    <string name="onboarding_subtitle">Antrenman geçmişinizi takip etmek için bir veri kaynağı seçin. Verileriniz cihazınızda işlenir.</string>
+    <string name="onboarding_api_title">Liftosaur API</string>
+    <string name="onboarding_api_desc">Liftosaur geçmişinizi salt-okunur senkronize edin. API anahtarı Android Keystore ile şifrelenerek saklanır.</string>
+    <string name="onboarding_api_label">Liftosaur API anahtarı</string>
+    <string name="onboarding_api_placeholder">lftsk_…</string>
+    <string name="onboarding_api_button">API Anahtarıyla Bağlan</string>
+    <string name="onboarding_demo_title">Demo Modu</string>
+    <string name="onboarding_demo_desc">API anahtarı olmadan 14 günlük gerçekçi örnek antrenman geçmişini inceleyin.</string>
+    <string name="onboarding_demo_button">Demo Modu ile Başla</string>
+    <string name="onboarding_privacy_note">API anahtarı açık metin olarak saklanmaz ve Liftosaur program adları asla değiştirilmez.</string>
+    <string name="onboarding_connecting">Bağlanıyor…</string>
+    <string name="onboarding_demo_loading">Demo verileri hazırlanıyor…</string>
+
+    <!-- Genel Bakış -->
+    <string name="overview_title">Genel Bakış</string>
+    <string name="overview_subtitle">Antrenman hacminiz, eforunuz ve kas yorgunluğunuz bir bakışta.</string>
+    <string name="overview_window_label">Pencere</string>
+    <string name="overview_card_active_days">Aktif Gün</string>
+    <string name="overview_card_volume">Toplam Hacim</string>
+    <string name="overview_card_sets">Çalışma Seti</string>
+    <string name="overview_card_effort">Efor Skoru</string>
+    <string name="overview_card_sessions">Oturum</string>
+    <string name="overview_card_effort_load">Foster Yükü</string>
+    <string name="overview_card_avg_intensity">Ort. CR-10</string>
+    <string name="overview_chart_title">Hacim Çubukları</string>
+    <string name="overview_chart_daily">Günlük hacim (kg)</string>
+    <string name="overview_chart_weekly">Haftalık hacim (kg)</string>
+    <string name="overview_calendar_title">Son 14 Gün</string>
+    <string name="overview_calendar_active">Antrenman yapılan gün</string>
+    <string name="overview_fatigue_title">En Yorgun Kaslar</string>
+    <string name="overview_fatigue_empty">Şu anda yorgun görünen kas yok. Kas Haritası\'na giderek tüm bölgeleri inceleyin.</string>
+    <string name="overview_fatigue_recovery">%1$s toparlanma</string>
+    <string name="overview_fatigue_percent">%1$s yorgunluk</string>
+    <string name="overview_open_muscle_map">Kas Haritası\'na git</string>
+    <string name="overview_empty_title">Bu pencerede antrenman yok</string>
+    <string name="overview_empty_desc">Başka bir pencere seçin veya elle yenileyin.</string>
+    <string name="overview_last_sync">Son senkronizasyon: %1$s</string>
+    <string name="overview_demo_badge">DEMO MODU</string>
+    <string name="overview_refreshing">Yenileniyor…</string>
+    <string name="overview_refreshed">Veriler güncellendi.</string>
+    <string name="overview_week_bucket">H%1$d • %2$s</string>
+
+    <!-- Antrenman Yükü -->
+    <string name="training_load_title">Antrenman Yükü</string>
+    <string name="training_load_subtitle">Foster CR-10 oturum yükü: süre × zorluk derecesi.</string>
+    <string name="training_load_window_label">Pencere</string>
+    <string name="training_load_total">Toplam Yük</string>
+    <string name="training_load_weekly_avg">Haftalık Ort.</string>
+    <string name="training_load_daily_avg">Günlük Ort.</string>
+    <string name="training_load_avg_intensity">Ort. Zorluk</string>
+    <string name="training_load_sessions">Oturum</string>
+    <string name="training_load_total_minutes">Toplam Süre</string>
+    <string name="training_load_chart_daily">Günlük Foster yükü</string>
+    <string name="training_load_chart_weekly">Haftalık Foster yükü</string>
+    <string name="training_load_unit">AU</string>
+    <string name="training_load_cr10_suffix">/ 10</string>
+    <string name="training_load_empty_title">Bu pencerede yük verisi yok</string>
+    <string name="training_load_empty_desc">Antrenman kaydı olan bir pencere seçin veya verilerinizi yenileyin.</string>
+    <string name="training_load_recent_title">Oturum Bazlı Yük</string>
+    <string name="training_load_session_format">%1$d dk × CR-10 %2$s</string>
+    <string name="training_load_load_format">%1$d AU</string>
+
+    <!-- Tüm Antrenmanlar -->
+    <string name="workouts_title">Tüm Antrenmanlar</string>
+    <string name="workouts_subtitle">Arayın, tarih veya kasa göre filtreleyin; oturum detayında önceki seansla kıyaslayın.</string>
+    <string name="workouts_search_label">Ara</string>
+    <string name="workouts_search_placeholder">Egzersiz, gün veya program ara…</string>
+    <string name="workouts_date_filter">Tarih</string>
+    <string name="workouts_muscle_filter">Kas</string>
+    <string name="workouts_all">Tümü</string>
+    <string name="workouts_result_count">%1$d oturum</string>
+    <string name="workouts_empty_title">Antrenman bulunamadı</string>
+    <string name="workouts_empty_desc">Arama veya filtreleri değiştirmeyi deneyin.</string>
+    <string name="workouts_session_sets">%1$d set • %2$d egzersiz</string>
+    <string name="workouts_session_effort">Efor %1$d</string>
+    <string name="workouts_detail_title">Oturum Detayı</string>
+    <string name="workouts_detail_back">Listeye dön</string>
+    <string name="workouts_detail_date">Tarih</string>
+    <string name="workouts_detail_notes">Not</string>
+    <string name="workouts_detail_exercises">Egzersizler</string>
+    <string name="workouts_detail_set_count">%1$d set</string>
+    <string name="workouts_detail_best_set">En iyi set</string>
+    <string name="workouts_detail_e1rm">e1RM</string>
+    <string name="workouts_detail_compare_title">Önceki aynı egzersizle kıyas</string>
+    <string name="workouts_detail_compare_volume">Hacim</string>
+    <string name="workouts_detail_compare_best_set">En iyi set</string>
+    <string name="workouts_detail_compare_e1rm">e1RM</string>
+    <string name="workouts_detail_previous">%1$s oturumu</string>
+    <string name="workouts_detail_no_previous">Bu egzersiz için önceki bir oturum bulunamadı.</string>
+    <string name="workouts_detail_set_format">%1$s kg × %2$d</string>
+    <string name="workouts_detail_rpe">RPE %1$s</string>
+    <string name="workouts_detail_volume_total">Toplam hacim: %1$s kg</string>
+    <string name="workouts_detail_no_exercises">Bu oturumda çalışma seti kaydı yok.</string>
+    <string name="workouts_detail_set_number">Set %1$d</string>
+    <string name="workouts_detail_delta_kg">%1$s kg</string>
+    <string name="workouts_detail_delta_percent">%1$s</string>
+
+    <!-- Dönem vs Dönem -->
+    <string name="period_title">Dönem vs Dönem</string>
+    <string name="period_subtitle">Seçili dönemi hemen önceki eş uzunluktaki dönemle karşılaştırın.</string>
+    <string name="period_quick_label">Hızlı seçim</string>
+    <string name="period_metric_volume">Hacim</string>
+    <string name="period_metric_sets">Set</string>
+    <string name="period_metric_sessions">Oturum</string>
+    <string name="period_metric_effort">Efor</string>
+    <string name="period_metric_active_days">Aktif Gün</string>
+    <string name="period_metric_reps">Tekrar</string>
+    <string name="period_metric_effort_load">Foster Yükü</string>
+    <string name="period_current">Bu dönem</string>
+    <string name="period_previous">Önceki dönem</string>
+    <string name="period_delta">Fark</string>
+    <string name="period_percent">% değişim</string>
+    <string name="period_empty">Seçili dönemlerde karşılaştırılabilir antrenman verisi yok.</string>
+    <string name="period_hint">Önceki dönem, seçili dönemle aynı uzunluktadır ve hemen öncesindedir.</string>
+    <string name="period_range_format">%1$s – %2$s</string>
+    <string name="period_sessions_count">%1$d oturum</string>
+
+    <!-- Gelişim sekmesi -->
+    <string name="progress_title">Gelişim</string>
+    <string name="progress_subtitle">Kuvvet, hacim ve dönem analizlerinize buradan ulaşın.</string>
+    <string name="progress_open">Ekranı aç</string>
+    <string name="progress_period_desc">İki dönemi hacim, set, oturum, efor ve aktif gün açısından karşılaştırın.</string>
+    <string name="progress_stage6_badge">AŞAMA 6\'DA GELECEK</string>
+    <string name="progress_stage7_badge">AŞAMA 7\'DE GELECEK</string>
+
+    <!-- Aşama 6/7 yer tutucu ekranları -->
+    <string name="placeholder_stage6_badge">AŞAMA 6 • KUVVET EKRANLARI</string>
+    <string name="placeholder_stage7_badge">AŞAMA 7 • KONDİSYON &amp; YARIŞLAR</string>
+    <string name="placeholder_stage6_message">%1$s ekranı Aşama 6\'da gerçek verilerle eklenecek.</string>
+    <string name="placeholder_stage7_message">%1$s ekranı Aşama 7\'de gerçek verilerle eklenecek.</string>
+    <string name="placeholder_stage6_note">Bu ekran şimdilik gezinebilir bir yer tutucudur. Aşama 6\'da Hacim &amp; Frekans, Kişisel Rekorlar, Kuvvet Gelişimi ve Kuvvet Standartları gerçek verilerle etkinleştirilecek.</string>
+    <string name="placeholder_stage7_note">Bu ekran şimdilik gezinebilir bir yer tutucudur. Aşama 7\'de HIIT, Yarışlar &amp; Müsabakalar ve manuel kayıtlar eklenecek.</string>
+    <string name="placeholder_stage6_volume">Kas grubu bazlı haftalık set, MEV/MRV ve itiş/çekiş/bacak dengesi.</string>
+    <string name="placeholder_stage6_pr">52 haftalık rekor değişimi ve mini trend grafikleri.</string>
+    <string name="placeholder_stage6_progress">Hareket bazlı e1RM, maksimum ağırlık, hacim, tekrar ve RPE trendleri.</string>
+    <string name="placeholder_stage6_standards">Cinsiyet, yaş ve vücut ağırlığına göre kuvvet seviyesi çubukları.</string>
+    <string name="placeholder_stage7_hiit">Kondisyon seansları, HIIT kayıtları ve hibrit denge özeti.</string>
+    <string name="placeholder_stage7_races">Yarış ve müsabaka kayıtları; yalnızca kayıt olduğunda menüde otomatik görünür.</string>
+
+    <!-- Ayarlar -->
     <string name="settings_title">Ayarlar</string>
-    <string name="settings_description">Hesap, veri kaynakları ve uygulama tercihlerinizi bu bölümden yöneteceksiniz.</string>
+    <string name="settings_subtitle">Veri kaynağı, profil, eşikler ve modül görünürlüğü.</string>
+    <string name="settings_source_title">Veri Kaynağı</string>
+    <string name="settings_source_current">Aktif kaynak: %1$s</string>
+    <string name="settings_source_demo_desc">Demo Modu API anahtarı gerektirmez; 14 günlük örnek geçmiş yükler.</string>
+    <string name="settings_source_api_desc">Liftosaur API anahtarınız cihazda AES-256-GCM (Keystore) ile şifrelenir.</string>
+    <string name="settings_source_token_present">Kayıtlı API anahtarı var</string>
+    <string name="settings_source_token_absent">Kayıtlı API anahtarı yok</string>
+    <string name="settings_source_api_label">Liftosaur API anahtarı</string>
+    <string name="settings_source_api_placeholder">lftsk_…</string>
+    <string name="settings_source_api_save">Kaydet ve Senkronize Et</string>
+    <string name="settings_source_demo_button">Demo Modu\'na Geç ve Veriyi Yükle</string>
+    <string name="settings_source_demo_reload">Demo Verisini Yenile</string>
+    <string name="settings_source_reschedule_note">Kaynak değiştiğinde WorkManager işi yeni moda göre yeniden zamanlanır.</string>
+    <string name="settings_source_sync">Şimdi Senkronize Et</string>
+    <string name="settings_profile_title">Profil</string>
+    <string name="settings_profile_desc">Kuvvet standartları ve yaş katsayıları için kullanılır.</string>
+    <string name="settings_profile_sex">Cinsiyet</string>
+    <string name="settings_profile_male">Erkek</string>
+    <string name="settings_profile_female">Kadın</string>
+    <string name="settings_profile_age">Yaş</string>
+    <string name="settings_profile_weight">Ağırlık (kg)</string>
+    <string name="settings_profile_save">Profili Kaydet</string>
+    <string name="settings_thresholds_title">MEV / MRV Eşikleri</string>
+    <string name="settings_thresholds_desc">Haftalık kas grubu set eşikleri (varsayılan 10 / 20).</string>
+    <string name="settings_thresholds_mev">MEV (haftalık)</string>
+    <string name="settings_thresholds_mrv">MRV (haftalık)</string>
+    <string name="settings_thresholds_save">Eşikleri Kaydet</string>
+    <string name="settings_thresholds_reset">Varsayılana Dön</string>
+    <string name="settings_modules_title">Modül Görünürlüğü</string>
+    <string name="settings_modules_desc">Otomatik seçeneği yalnızca kayıt varsa menüde gösterir.</string>
+    <string name="settings_modules_races">Yarışlar &amp; Müsabakalar</string>
+    <string name="settings_modules_hiit">HIIT</string>
+    <string name="settings_modules_auto">Otomatik</string>
+    <string name="settings_modules_show">Göster</string>
+    <string name="settings_modules_hide">Gizle</string>
+    <string name="settings_aliases_title">Egzersiz Takma Adları</string>
+    <string name="settings_aliases_desc">Farklı yazılmış aynı egzersiz adlarını analizde birleştirin; özgün Liftosaur adları değişmez.</string>
+    <string name="settings_aliases_open">Takma Ad Eşleştirmeyi Aç</string>
+    <string name="settings_about_title">Hakkında</string>
+    <string name="settings_about_desc">Sürüm, lisanslar ve kaynak atıfları.</string>
+    <string name="settings_about_open">Hakkında Ekranını Aç</string>
+    <string name="settings_busy">Kaydediliyor…</string>
+    <string name="settings_sync_busy">Senkronize ediliyor…</string>
 
-    <!-- Aşama 1 yer tutucu metinleri -->
-    <string name="stage_badge">AŞAMA 1 • TEMEL ALTYAPI</string>
-    <string name="stage_placeholder_note">Bu ekranın içeriği sonraki aşamalarda etkinleştirilecek.</string>
+    <!-- Egzersiz Takma Adları -->
+    <string name="aliases_title">Egzersiz Takma Adları</string>
+    <string name="aliases_subtitle">Aynı hareketin farklı yazımlarını analizde birleştirin. Antrenman kayıtlarındaki özgün adlar hiçbir zaman değiştirilmez.</string>
+    <string name="aliases_suggestions_title">Benzer Adlar</string>
+    <string name="aliases_suggestions_empty">Şu anda önerilecek benzer ad yok.</string>
+    <string name="aliases_suggestion_action">Bağla</string>
+    <string name="aliases_manual_title">Elle Eşleştir</string>
+    <string name="aliases_manual_desc">Bir adı takma ad, diğerini hedef seçin; analizde takma ad hedef adla birlikte sayılır.</string>
+    <string name="aliases_names_title">Antrenmandaki egzersiz adları (%1$d)</string>
+    <string name="aliases_names_empty">Takma ad oluşturmak için en az iki farklı egzersiz adı gerekir.</string>
+    <string name="aliases_role_alias">Takma ad</string>
+    <string name="aliases_role_canonical">Hedef</string>
+    <string name="aliases_link_button">Seçilenleri Bağla</string>
+    <string name="aliases_selected_pair">%1$s → %2$s</string>
+    <string name="aliases_selected_none">Takma ad ve hedef seçilmedi</string>
+    <string name="aliases_saved_title">Kayıtlı Bağlantılar</string>
+    <string name="aliases_saved_empty">Henüz kayıtlı takma ad bağlantısı yok.</string>
+    <string name="aliases_undo">Geri Al</string>
+    <string name="aliases_undo_desc">Bağlantıyı geri al</string>
+    <string name="aliases_original_note">Analiz notu: \"%1$s\" kaydı \"%2$s\" adıyla birlikte hesaplanır; antrenman listesinde yine \"%1$s\" görünür.</string>
+
+    <!-- Hakkında -->
+    <string name="about_title">Hakkında</string>
+    <string name="about_subtitle">Kas yorgunluğu, antrenman yükü ve kuvvet gelişimi takibi</string>
+    <string name="about_version">Sürüm %1$s</string>
+    <string name="about_logo_desc">FatigueLab koyu logo</string>
+    <string name="about_licenses_title">Lisanslar ve Kaynaklar</string>
+    <string name="about_opengym">openGym egzersiz kataloğu — GNU AGPLv3</string>
+    <string name="about_opengym_desc">6.554 egzersizlik katalog DuarteSantos8/openGym deposundan türetilmiştir. FatigueLab kaynak kodu GNU AGPLv3 altındadır.</string>
+    <string name="about_barbellistics">Barbellistics — MIT</string>
+    <string name="about_barbellistics_desc">Efor, rekor, hacim, kuvvet standartları ve takma ad eşleştirme mantığı marceauboul/barbellistics v0.2.18 (MIT) eserinden uyarlanmıştır.</string>
+    <string name="about_musclemap">Jsplice/MuscleMap — MIT</string>
+    <string name="about_musclemap_desc">Kas haritası vektörleri Jsplice/MuscleMap (MIT) deposundan Barbellistics üzerinden alınmıştır.</string>
+    <string name="about_app_license">FatigueLab — GNU AGPLv3</string>
+    <string name="about_data_note">Tüm antrenman verileriniz cihazınızda yerel olarak işlenir; Liftosaur API yalnızca salt-okunur GET istekleriyle kullanılır.</string>
+    <string name="about_notice_note">Tam lisans metinleri için depodaki LICENSE ve NOTICE dosyalarına bakın.</string>
+    <string name="about_tech">Kotlin • Jetpack Compose • Material 3 • Room • DataStore • WorkManager</string>
 
     <!-- Aşama 4 — Kas Haritası -->
+    <string name="muscle_map_title">Kas Haritası</string>
     <string name="muscle_map_subtitle">Bölgeye dokunun; yorgunluk, toparlanma ve haftalık set durumunu inceleyin.</string>
     <string name="muscle_map_gender_label">Cinsiyet</string>
     <string name="muscle_map_gender_male">Erkek</string>

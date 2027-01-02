@@ -122,4 +122,30 @@ class TrainingDataMapperTest {
         assertEquals(MuscleGroups.SHOULDERS, mapped[1].sets.single().muscleGroup)
         assertTrue(mapped[2].sets.isEmpty())
     }
+
+    @Test
+    fun persistedRoomSetsAreWorkingSetsOnly_soIsWarmupIsAlwaysFalse() {
+        // Room CompletedSetEntity şemasında ısınma sütunu yoktur; uzak depo
+        // ısınma setlerini senkronizasyonda atar. Bu yüzden mapper'ın tüm
+        // kalıcı setler için isWarmup=false üretmesi beklenen davranıştır.
+        val mapper = TrainingDataMapper()
+        val sessions = listOf(sessionEntity(id = 1, date = 100L))
+        val sets = listOf(
+            setEntity(sessionId = 1, name = "Squat", setOrder = 0),
+            setEntity(sessionId = 1, name = "Squat", setOrder = 1),
+            setEntity(sessionId = 1, name = "Bench Press", setOrder = 2),
+        )
+        val mapped = mapper.mapSessions(sessions, mapOf(1L to sets))
+        val mappedSets = mapped.single().sets
+        assertEquals(3, mappedSets.size)
+        assertTrue(
+            "Room'dan gelen tüm setler çalışma seti olarak işaretlenmeli",
+            mappedSets.all { !it.isWarmup && it.isCompleted },
+        )
+        val entityPropertyNames = CompletedSetEntity::class.java.declaredFields.map { it.name }
+        assertFalse(
+            "Room CompletedSetEntity'de warmup alanı bulunmamalı; eklenirse mapper güncellenmeli",
+            "isWarmup" in entityPropertyNames,
+        )
+    }
 }

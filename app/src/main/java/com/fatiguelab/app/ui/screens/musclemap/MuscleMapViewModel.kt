@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.fatiguelab.app.data.FatigueLabContainer
 import com.fatiguelab.app.data.local.CompletedSetEntity
 import com.fatiguelab.app.data.repository.SyncResult
+import com.fatiguelab.app.domain.aliases.ExerciseAliases
 import com.fatiguelab.app.domain.engine.TrainingSessionInput
 import com.fatiguelab.app.domain.engine.VolumeAnalyticsEngine
 import com.fatiguelab.app.domain.model.Exercise
@@ -221,9 +222,13 @@ class MuscleMapViewModel(
             for (session in sessions) {
                 setsBySession[session.id] = repository.getSetsForSession(session.id)
             }
+            val mapped = container.trainingDataMapper.mapSessions(sessions, setsBySession)
+            val aliases = container.exerciseAliasStore.load()
             return MuscleMapLoadInput(
-                sessions = container.trainingDataMapper.mapSessions(sessions, setsBySession),
+                sessions = ExerciseAliases.applyToSessions(mapped, aliases),
                 recoverySpeedMultiplier = preferences.recoverySpeedMultiplier,
+                mev = preferences.mev,
+                mrv = preferences.mrv,
             )
         }
     }

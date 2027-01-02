@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
+import com.fatiguelab.app.data.aliases.ExerciseAliasStore
 import com.fatiguelab.app.data.cache.DataStoreFatigueSnapshotCache
 import com.fatiguelab.app.data.cache.FatigueSnapshotCache
 
@@ -30,4 +31,7 @@ object SecurityFactory {
 
     fun createFatigueSnapshotCache(context: Context): FatigueSnapshotCache =
         DataStoreFatigueSnapshotCache(context.applicationContext.fatigueLabDataStore)
+
+    fun createExerciseAliasStore(context: Context): ExerciseAliasStore =
+        ExerciseAliasStore(context.applicationContext.fatigueLabDataStore)
 }
