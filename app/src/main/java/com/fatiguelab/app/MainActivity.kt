@@ -6,14 +6,23 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.fatiguelab.app.data.FatigueLabContainer
+import com.fatiguelab.app.data.update.Updater
 import com.fatiguelab.app.ui.FatigueLabApp
+import com.fatiguelab.app.ui.UpdateViewModel
 import com.fatiguelab.app.ui.theme.FatigueLabTheme
 import com.fatiguelab.app.worker.FatigueWorkScheduler
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+
+    private val updateViewModel: UpdateViewModel by viewModels {
+        UpdateViewModel.factory(applicationContext)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -34,10 +43,32 @@ class MainActivity : ComponentActivity() {
             )
         }
 
-        setContent {
-            FatigueLabTheme {
-                FatigueLabApp()
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                updateViewModel.installRequest.collect { request ->
+                    if (request == null) return@collect
+                    val launched = runCatching {
+                        Updater.install(this@MainActivity, request.apkFile)
+                    }.getOrDefault(false)
+                    if (launched) {
+                        updateViewModel.onInstallLaunched(request.id)
+                    } else {
+                        updateViewModel.onInstallLaunchFailed(request.id)
+                    }
+                }
             }
         }
+
+        setContent {
+            FatigueLabTheme {
+                FatigueLabApp(updateViewModel)
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Kurulum/izin ayarlarından dönüşte izin durumunu ve kurulum ekranı durumunu tazele.
+        updateViewModel.onResume()
     }
 }

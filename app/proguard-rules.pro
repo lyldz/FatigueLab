@@ -73,6 +73,10 @@
 -keep class androidx.glance.appwidget.action.** { *; }
 -dontwarn androidx.glance.**
 
+# Uygulama içi güncelleyici (GitHub Releases denetimi, APK indirme/doğrulama)
+# kotlinx.serialization JsonElement ile çalışır; olası yansıma tabanlı çağrılara karşı koru.
+-keep class com.fatiguelab.app.data.update.** { *; }
+
 # JSON varlık / serileştirme DTO'ları:
 # - assets/opengym_exercises.json (OpenGymCatalogDto, OpenGymExerciseDto,
 #   OpenGymCatalogMetaDto)

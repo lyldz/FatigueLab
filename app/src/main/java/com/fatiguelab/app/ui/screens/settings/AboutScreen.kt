@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,12 +34,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fatiguelab.app.R
+import com.fatiguelab.app.data.update.UpdateInfo
+import com.fatiguelab.app.ui.UpdateUiState
+import com.fatiguelab.app.ui.UpdateViewModel
 import com.fatiguelab.app.ui.components.InfoBanner
 import com.fatiguelab.app.ui.components.LabCard
 import com.fatiguelab.app.ui.components.LabDivider
 import com.fatiguelab.app.ui.components.ScreenHeader
 import com.fatiguelab.app.ui.components.SectionTitle
+import com.fatiguelab.app.ui.components.UpdateCard
 import com.fatiguelab.app.ui.theme.FatigueLabTheme
 import com.fatiguelab.app.ui.theme.IceWhite
 import com.fatiguelab.app.ui.theme.ObsidianBg
@@ -49,13 +56,24 @@ import com.fatiguelab.app.ui.theme.TitaniumGray
 @Composable
 fun AboutRoute(
     onBack: () -> Unit,
+    updateViewModel: UpdateViewModel? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val updater = updateViewModel ?: viewModel(factory = UpdateViewModel.factory(context))
+    val updateState by updater.uiState.collectAsStateWithLifecycle()
+    val resumeTick by updater.resumeTick.collectAsStateWithLifecycle()
     val version = remember(context) { appVersionName(context) }
     AboutScreen(
         version = version,
         onBack = onBack,
+        updateState = updateState,
+        updateVersionCode = updater.currentVersionCode,
+        updateResumeTick = resumeTick,
+        onCheckUpdate = updater::checkForUpdates,
+        onDownloadUpdate = updater::startUpdateDownload,
+        onCancelUpdateDownload = updater::cancelUpdateDownload,
+        onInstallReadyUpdate = updater::installReadyUpdate,
         modifier = modifier,
     )
 }
@@ -70,6 +88,13 @@ private fun appVersionName(context: Context): String =
 fun AboutScreen(
     version: String,
     onBack: () -> Unit,
+    updateState: UpdateUiState = UpdateUiState.Idle,
+    updateVersionCode: Long = 1L,
+    updateResumeTick: Int = 0,
+    onCheckUpdate: () -> Unit = {},
+    onDownloadUpdate: (UpdateInfo) -> Unit = {},
+    onCancelUpdateDownload: () -> Unit = {},
+    onInstallReadyUpdate: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -117,6 +142,17 @@ fun AboutScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+
+        UpdateCard(
+            currentVersion = version,
+            currentVersionCode = updateVersionCode,
+            state = updateState,
+            resumeTick = updateResumeTick,
+            onCheck = onCheckUpdate,
+            onDownload = onDownloadUpdate,
+            onCancelDownload = onCancelUpdateDownload,
+            onInstallReady = onInstallReadyUpdate,
+        )
 
         LabCard {
             SectionTitle(text = stringResource(R.string.about_licenses_title))
