@@ -1,0 +1,44 @@
+# FatigueLab — Üçüncü Taraf Bildirimleri / Third-Party Notices
+
+## openGym egzersiz kataloğu
+
+FatigueLab'in gömülü egzersiz kataloğu (`app/src/main/assets/opengym_exercises.json`)
+[**DuarteSantos8/openGym**](https://github.com/DuarteSantos8/openGym) deposundaki
+`catalogue/exercises/*.json` ve `catalogue/i18n/tr.json` dosyalarından
+`scripts/build_opengym_catalog.py` betiği ile türetilmiştir.
+
+- **Kaynak:** https://github.com/DuarteSantos8/openGym
+- **Telif hakkı:** openGym — Copyright (C) 2026 Duarte Santos.
+- **Lisans:** GNU Affero General Public License v3.0 (AGPLv3)
+  — https://www.gnu.org/licenses/agpl-3.0.html
+- **Türetilen dosya:** `app/src/main/assets/opengym_exercises.json`
+  (üretici: `scripts/build_opengym_catalog.py`)
+- **Temel alınan upstream commit:** `1160bc003c7f568482331a089dcba18e6a472036`
+- **Yapılan değişiklikler:** openGym kayıtları hafif ve kompakt bir şemaya
+  dönüştürüldü (`id`, `nameEn`, `nameTr`, `bodyPart`, `equipment`, `category`,
+  `primaryMuscles`, `secondaryMuscles`, `instructionsTr`); Türkçe adlar ve
+  mevcut Türkçe adımlar `catalogue/i18n/tr.json` dosyasından eşlendi (Türkçe
+  adım yoksa İngilizce adımlar kullanıldı); hedef/yardımcı kas adları standart
+  kas sözlüğüne normalize edildi; female/male çizim varyantları temel
+  egzersizin meta verisini devralacak şekilde `variantOf` ile işaretlendi.
+- **Ek not:** openGym deposundaki `textSource: "exercisedb"` etiketli özgün
+  metinler, openGym'in `NOTICE.md` dosyasında belirtildiği üzere MIT lisansı
+  altındaki özgün 1.324 kayıttan türetilmiştir. Bu türetilmiş katalog verisi
+  AGPLv3 kapsamındadır; yeniden dağıtımda bu bildirim ve kaynak bağlantısı
+  korunmalıdır.
+
+## Liftosaur REST API
+
+FatigueLab, kullanıcının kendi Liftosaur hesabına ait verileri okumak için
+Liftosaur'un genel REST API'sini (`https://www.liftosaur.com/api/v1`) yalnızca
+salt-okunur `GET` istekleriyle kullanır. Liftosaur, Liftoscript ve ilgili
+marka adları ilgili sahiplerine aittir. Bu uygulama Liftosaur tarafından
+desteklenmemekte veya onaylanmamaktadır; herhangi bir Liftosaur kodu veya
+API anahtarı bu depoya dahil edilmemiştir.
+
+## Diğer bileşenler
+
+Jetpack Compose, AndroidX (Room, DataStore, WorkManager, Lifecycle), Ktor,
+kotlinx.serialization ve kotlinx.coroutines ilgili açık kaynak lisansları
+(çoğunlukla Apache License 2.0) kapsamında kullanılmaktadır. Ayrıntılı lisans
+metinleri bağımlılık artefaktlarında yer alır.
