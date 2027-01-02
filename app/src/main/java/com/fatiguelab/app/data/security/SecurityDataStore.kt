@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
+import com.fatiguelab.app.data.cache.DataStoreFatigueSnapshotCache
+import com.fatiguelab.app.data.cache.FatigueSnapshotCache
 
 /**
  * Uygulama genelinde tek bir DataStore Preferences kullanılır; hem güvenli
@@ -25,4 +27,7 @@ object SecurityFactory {
 
     fun createAppPreferencesStore(context: Context): AppPreferencesStore =
         AppPreferencesStore(context.applicationContext.fatigueLabDataStore)
+
+    fun createFatigueSnapshotCache(context: Context): FatigueSnapshotCache =
+        DataStoreFatigueSnapshotCache(context.applicationContext.fatigueLabDataStore)
 }

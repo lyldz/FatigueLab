@@ -1,6 +1,7 @@
 package com.fatiguelab.app.data
 
 import android.content.Context
+import com.fatiguelab.app.data.cache.FatigueSnapshotCache
 import com.fatiguelab.app.data.local.CatalogSeeder
 import com.fatiguelab.app.data.local.FatigueLabDatabase
 import com.fatiguelab.app.data.local.OpenGymCatalogParser
@@ -10,10 +11,13 @@ import com.fatiguelab.app.data.repository.ExerciseMapParser
 import com.fatiguelab.app.data.repository.ExerciseMapper
 import com.fatiguelab.app.data.repository.MockLiftosaurRepository
 import com.fatiguelab.app.data.repository.RemoteWorkoutRepository
+import com.fatiguelab.app.data.repository.TrainingDataMapper
 import com.fatiguelab.app.data.repository.WorkoutRepository
 import com.fatiguelab.app.data.security.AppPreferencesStore
 import com.fatiguelab.app.data.security.SecureTokenStore
 import com.fatiguelab.app.data.security.SecurityFactory
+import com.fatiguelab.app.domain.engine.MuscleGroups
+import com.fatiguelab.app.domain.engine.StrengthStandardsEngine
 import com.fatiguelab.app.domain.model.Exercise
 
 /**
@@ -72,6 +76,32 @@ class FatigueLabContainer private constructor(context: Context) {
             exerciseMapper = exerciseMapper,
             appPreferencesStore = appPreferencesStore,
         )
+    }
+
+    val fatigueSnapshotCache: FatigueSnapshotCache =
+        SecurityFactory.createFatigueSnapshotCache(appContext)
+
+    val strengthStandardsEngine: StrengthStandardsEngine by lazy {
+        StrengthStandardsEngine.fromAsset(appContext)
+    }
+
+    /**
+     * Room/demo setlerini motor girdilerine çevirir; kas grupları openGym
+     * kataloğundan çözülür, eşleşme yoksa ad tahminine düşülür.
+     */
+    val trainingDataMapper: TrainingDataMapper by lazy {
+        TrainingDataMapper { openGymId, exerciseName ->
+            val exercise = openGymId?.let { exerciseMapper.exerciseById(it) }
+            if (exercise != null) {
+                MuscleGroups.fromCatalogMuscles(
+                    primaryMuscles = exercise.primaryMuscles,
+                    secondaryMuscles = exercise.secondaryMuscles,
+                    fallbackExerciseName = exerciseName,
+                )
+            } else {
+                MuscleGroups.classifyName(exerciseName)
+            }
+        }
     }
 
     /** İlk açılışta openGym kataloğunu veritabanına seed eder (idempotent). */

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Token DataStore'u (fatiguelab_preferences.preferences_pb) Android yedeğine
+    ve cihazlar arası aktarıma girmemelidir. allowBackup=false ile birlikte
+    eski (API < 31) yedekleme için de savunma amaçlı hariç tutulur.
+-->
+<full-backup-content>
+    <exclude
+        domain="file"
+        path="datastore/" />
+    <exclude
+        domain="sharedpref"
+        path="." />
+</full-backup-content>
