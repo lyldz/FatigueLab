@@ -113,6 +113,10 @@ uyarlanmıştır.
   - `js/local-muscle-illustrations.js` → `app/src/main/assets/muscle_map_paths.json`
     (Jsplice/MuscleMap vektör yolları; yukarıdaki Jsplice/MuscleMap MIT
     bildirimi geçerlidir; üretici: `scripts/build_muscle_map_assets.py`).
+  - `js/local-exercise-aliases.js` → `app/src/main/java/com/fatiguelab/app/domain/aliases/ExerciseAliases.kt`
+    (NFC normalizasyonlu yazım benzerliği, kaynak → hedef takma ad bağlama,
+    geri alma ve özgün antrenman adlarını değiştirmeden analiz-only çözümleme;
+    Ayarlar → Egzersiz Takma Adları ekranı).
   - `app.js` içindeki MEV/MRV (`010_add_mev_mrv.sql` varsayılanları 10/20),
     kas grubu frekansı, itiş/çekiş/bacak (PPL) dengesi, egzersiz→kas grubu
     eşlemesi ve Period vs Period / trend hesapları →

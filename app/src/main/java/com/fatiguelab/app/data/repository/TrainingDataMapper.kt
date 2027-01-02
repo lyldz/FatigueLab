@@ -33,6 +33,11 @@ class TrainingDataMapper(
                 weightKg = set.weightKg,
                 reps = set.reps,
                 rpe = set.rpe,
+                // Room'daki CompletedSetEntity yalnızca çalışma setlerini saklar:
+                // RemoteWorkoutRepository senkronizasyonda `isWarmup` setleri atar
+                // (`if (set.isWarmup) continue`), demo sağlayıcı ısınma seti üretmez
+                // ve şemada warmup sütunu yoktur. Bu nedenle kalıcı setler çalışma
+                // setidir; ileride Room'a warmup alanı eklenirse burada eşlenmeli.
                 isWarmup = false,
                 isAssisted = ASSISTED_REGEX.containsMatchIn(set.exerciseName),
                 isCompleted = true,

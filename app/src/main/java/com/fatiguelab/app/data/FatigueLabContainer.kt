@@ -1,10 +1,13 @@
 package com.fatiguelab.app.data
 
 import android.content.Context
+import com.fatiguelab.app.data.aliases.ExerciseAliasStore
 import com.fatiguelab.app.data.cache.FatigueSnapshotCache
 import com.fatiguelab.app.data.local.CatalogSeeder
+import com.fatiguelab.app.data.local.CompletedSetEntity
 import com.fatiguelab.app.data.local.FatigueLabDatabase
 import com.fatiguelab.app.data.local.OpenGymCatalogParser
+import com.fatiguelab.app.data.local.WorkoutSessionEntity
 import com.fatiguelab.app.data.remote.LiftosaurApiClient
 import com.fatiguelab.app.data.repository.DemoWorkoutDataProvider
 import com.fatiguelab.app.data.repository.ExerciseMapParser
@@ -18,7 +21,10 @@ import com.fatiguelab.app.data.security.SecureTokenStore
 import com.fatiguelab.app.data.security.SecurityFactory
 import com.fatiguelab.app.domain.engine.MuscleGroups
 import com.fatiguelab.app.domain.engine.StrengthStandardsEngine
+import com.fatiguelab.app.domain.engine.TrainingSessionInput
+import com.fatiguelab.app.domain.aliases.ExerciseAliases
 import com.fatiguelab.app.domain.model.Exercise
+import com.fatiguelab.app.domain.navigation.ModuleRecordFlags
 
 /**
  * Aşama 2 veri katmanının üretim bağlaması (manuel DI).
@@ -81,6 +87,9 @@ class FatigueLabContainer private constructor(context: Context) {
     val fatigueSnapshotCache: FatigueSnapshotCache =
         SecurityFactory.createFatigueSnapshotCache(appContext)
 
+    val exerciseAliasStore: ExerciseAliasStore =
+        SecurityFactory.createExerciseAliasStore(appContext)
+
     val strengthStandardsEngine: StrengthStandardsEngine by lazy {
         StrengthStandardsEngine.fromAsset(appContext)
     }
@@ -107,6 +116,45 @@ class FatigueLabContainer private constructor(context: Context) {
     /** İlk açılışta openGym kataloğunu veritabanına seed eder (idempotent). */
     suspend fun ensureCatalogSeeded(): Int = catalogSeeder.seedIfNeeded()
 
+    /** Aktif tercihlere göre (Demo ↔ Liftosaur API) seçili depoyu döndürür. */
+    suspend fun currentRepository(): WorkoutRepository =
+        if (appPreferencesStore.current().demoModeEnabled) mockRepository else remoteRepository
+
+    /** Tüm oturumları ve her oturumun setlerini tek çağrıda yükler. */
+    suspend fun loadSessionDataSet(): SessionDataSet {
+        val repository = currentRepository()
+        val sessions = repository.getSessions()
+        val setsBySession = HashMap<Long, List<CompletedSetEntity>>(sessions.size)
+        for (session in sessions) {
+            setsBySession[session.id] = repository.getSetsForSession(session.id)
+        }
+        return SessionDataSet(sessions = sessions, setsBySession = setsBySession)
+    }
+
+    /** Motorlar için eğitim girdileri; takma adlar analiz kopyasına uygulanır. */
+    suspend fun loadAnalysisSessions(): List<TrainingSessionInput> {
+        val data = loadSessionDataSet()
+        val mapped = trainingDataMapper.mapSessions(data.sessions, data.setsBySession)
+        val aliases = exerciseAliasStore.load()
+        return ExerciseAliases.applyToSessions(mapped, aliases)
+    }
+
+    /**
+     * Aşama 7 modüllerinin otomatik görünürlüğü için kayıt taraması.
+     *
+     * Aşama 7'de yarış/HIIT tabloları eklendiğinde bu tarama tablolarla
+     * genişletilecek; şimdilik geçmiş oturum etiket/gün adı/notlarındaki
+     * kondisyon ve yarış izlerine bakar.
+     */
+    suspend fun loadModuleRecordFlags(): ModuleRecordFlags {
+        val sessions = currentRepository().getSessions()
+        fun textOf(session: WorkoutSessionEntity): String =
+            "${session.label} ${session.dayName.orEmpty()} ${session.notes.orEmpty()}"
+        val hasHiit = sessions.any { HIIT_HINT_REGEX.containsMatchIn(textOf(it)) }
+        val hasRaces = sessions.any { RACES_HINT_REGEX.containsMatchIn(textOf(it)) }
+        return ModuleRecordFlags(hasRaces = hasRaces, hasHiit = hasHiit)
+    }
+
     private fun readAsset(name: String): String =
         appContext.assets.open(name).bufferedReader(Charsets.UTF_8).use { it.readText() }
 
@@ -122,5 +170,20 @@ class FatigueLabContainer private constructor(context: Context) {
         fun resetForTesting() {
             synchronized(this) { instance = null }
         }
+
+        private val HIIT_HINT_REGEX = Regex(
+            """\bhiit\b|crossfit|kondisyon|conditioning|interval|metcon|wod\b""",
+            RegexOption.IGNORE_CASE,
+        )
+        private val RACES_HINT_REGEX = Regex(
+            """yarış|müsabaka|\brace\b|competition|hyrox|maraton|triatlon|endurance""",
+            RegexOption.IGNORE_CASE,
+        )
     }
 }
+
+/** Bir veri kaynağından yüklenen oturum + set anlık görüntüsü. */
+data class SessionDataSet(
+    val sessions: List<WorkoutSessionEntity>,
+    val setsBySession: Map<Long, List<CompletedSetEntity>>,
+)

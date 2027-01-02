@@ -224,6 +224,8 @@ class MuscleMapViewModel(
             return MuscleMapLoadInput(
                 sessions = container.trainingDataMapper.mapSessions(sessions, setsBySession),
                 recoverySpeedMultiplier = preferences.recoverySpeedMultiplier,
+                mev = preferences.mev,
+                mrv = preferences.mrv,
             )
         }
     }
