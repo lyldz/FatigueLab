@@ -58,6 +58,7 @@ import com.fatiguelab.app.R
 import com.fatiguelab.app.domain.navigation.BottomTab
 import com.fatiguelab.app.domain.navigation.DrawerContent
 import com.fatiguelab.app.domain.navigation.FatigueLabScreen
+import com.fatiguelab.app.ui.UpdateViewModel
 import com.fatiguelab.app.ui.components.LabDivider
 import com.fatiguelab.app.ui.components.LabScreenContainer
 import com.fatiguelab.app.ui.components.LoadingState
@@ -92,6 +93,13 @@ import kotlinx.coroutines.launch
 @Composable
 fun FatigueLabApp() {
     val context = LocalContext.current
+    val updateViewModel: UpdateViewModel = viewModel(factory = UpdateViewModel.factory(context))
+    FatigueLabApp(updateViewModel)
+}
+
+@Composable
+fun FatigueLabApp(updateViewModel: UpdateViewModel) {
+    val context = LocalContext.current
     val shellViewModel: AppShellViewModel = viewModel(
         factory = AppShellViewModel.factory(context),
     )
@@ -110,6 +118,7 @@ fun FatigueLabApp() {
         else -> FatigueLabScaffold(
             shellState = shellState,
             onRefreshModuleRecords = shellViewModel::refreshModuleRecords,
+            updateViewModel = updateViewModel,
         )
     }
 }
@@ -124,6 +133,7 @@ fun FatigueLabScaffold(
     shellState: AppShellUiState,
     onRefreshModuleRecords: () -> Unit = {},
     modifier: Modifier = Modifier,
+    updateViewModel: UpdateViewModel? = null,
 ) {
     val navController = rememberNavController()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
@@ -276,6 +286,7 @@ fun FatigueLabScaffold(
                         onOpenAbout = {
                             navigateToScreen(navController, FatigueLabScreen.ABOUT)
                         },
+                        updateViewModel = updateViewModel,
                     )
                 }
                 composable(FatigueLabScreen.EXERCISE_ALIASES.route) {
@@ -294,6 +305,7 @@ fun FatigueLabScaffold(
                                 navigateToScreen(navController, FatigueLabScreen.SETTINGS)
                             }
                         },
+                        updateViewModel = updateViewModel,
                     )
                 }
             }

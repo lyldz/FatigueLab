@@ -1,0 +1,228 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: İmzalı release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Depoyu al
+        uses: actions/checkout@v4
+
+      - name: JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Android SDK bileşenlerini kur
+        run: |
+          SDKMANAGER="$(command -v sdkmanager || true)"
+          if [ -z "$SDKMANAGER" ]; then
+            SDKMANAGER="$(ls -1 "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | sort -V | tail -1)"
+          fi
+          echo "sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses > /dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;36.1.0" "platform-tools"
+
+      - name: Gradle önbelleği
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Release anahtarını hazırla
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::Eksik GitHub secret: $name"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+          umask 077
+          KEYSTORE_FILE="$RUNNER_TEMP/fatiguelab-release.jks"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_FILE"
+          chmod 600 "$KEYSTORE_FILE"
+          if [ ! -s "$KEYSTORE_FILE" ]; then
+            echo "::error::Release keystore çözülemedi."
+            exit 1
+          fi
+          echo "Release keystore hazır: $KEYSTORE_FILE"
+
+      - name: İmzalı release APK derle
+        env:
+          KEYSTORE_FILE: ${{ runner.temp }}/fatiguelab-release.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon --max-workers=2 assembleRelease
+
+      - name: APK doğrula, adlandır ve SHA-256 üret
+        run: |
+          set -euo pipefail
+          APK_DIR="app/build/outputs/apk/release"
+          APK_NAME="FatigueLab-${GITHUB_REF_NAME}.apk"
+
+          BUILD_TOOLS="$ANDROID_HOME/build-tools/36.1.0"
+          APKSIGNER="$BUILD_TOOLS/apksigner"
+          AAPT2="$BUILD_TOOLS/aapt2"
+          ZIPALIGN="$BUILD_TOOLS/zipalign"
+          if [ ! -x "$APKSIGNER" ]; then
+            APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner 2>/dev/null | sort -V | tail -1)"
+          fi
+          if [ ! -x "$AAPT2" ]; then
+            AAPT2="$(find "$ANDROID_HOME/build-tools" -type f -name aapt2 2>/dev/null | sort -V | tail -1)"
+          fi
+          if [ ! -x "$ZIPALIGN" ]; then
+            ZIPALIGN="$(find "$ANDROID_HOME/build-tools" -type f -name zipalign 2>/dev/null | sort -V | tail -1)"
+          fi
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            echo "::error::apksigner bulunamadı."
+            exit 1
+          fi
+          if [ -z "$AAPT2" ] || [ ! -x "$AAPT2" ]; then
+            echo "::error::aapt2 bulunamadı."
+            exit 1
+          fi
+          if [ -z "$ZIPALIGN" ] || [ ! -x "$ZIPALIGN" ]; then
+            echo "::error::zipalign bulunamadı."
+            exit 1
+          fi
+
+          TAG_VERSION="${GITHUB_REF_NAME#v}"
+          if ! [[ "$TAG_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Etiket adı vX.Y.Z biçiminde değil: $GITHUB_REF_NAME"
+            exit 1
+          fi
+
+          if [ ! -f "$APK_DIR/app-release.apk" ]; then
+            echo "::error::İmzalı release APK üretilmedi: $APK_DIR/app-release.apk"
+            ls -la "$APK_DIR" || true
+            exit 1
+          fi
+          if [ -f "$APK_DIR/app-release-unsigned.apk" ]; then
+            echo "::error::Release APK imzalanmamış görünüyor (app-release-unsigned.apk)."
+            exit 1
+          fi
+          # Tek evrensel APK: ABI split çıktısı bulunmamalı.
+          shopt -s nullglob
+          SPLIT_APKS=("$APK_DIR"/app-*-release.apk)
+          if [ "${#SPLIT_APKS[@]}" -ne 0 ]; then
+            echo "::error::ABI split APK beklenmiyordu: ${SPLIT_APKS[*]}"
+            exit 1
+          fi
+
+          cp "$APK_DIR/app-release.apk" "$APK_NAME"
+
+          echo "== zipalign -c -v 4 =="
+          "$ZIPALIGN" -c -v 4 "$APK_NAME"
+
+          echo "== apksigner verify --verbose =="
+          "$APKSIGNER" verify --verbose "$APK_NAME" | tee /tmp/apksigner-verbose.txt
+          if ! grep -qE 'Verified using v[1234] scheme.*true' /tmp/apksigner-verbose.txt; then
+            echo "::error::APK imza şeması doğrulanamadı."
+            exit 1
+          fi
+
+          echo "== apksigner verify --print-certs =="
+          CERT_OUT="$("$APKSIGNER" verify --print-certs "$APK_NAME")"
+          printf '%s\n' "$CERT_OUT"
+          DN="$(printf '%s\n' "$CERT_OUT" | sed -n 's/^Signer #1 certificate DN: //p' | head -1)"
+          SHA256_RAW="$(printf '%s\n' "$CERT_OUT" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)"
+          SHA256="$(printf '%s' "$SHA256_RAW" | tr -d ':' | tr '[:lower:]' '[:upper:]' | sed 's/../&:/g;s/:$//')"
+          EXPECTED_SHA256="EF:28:A9:EE:B8:98:4D:3C:62:0C:94:2C:44:90:CE:90:CE:E9:77:A6:E2:63:EA:E0:DD:E7:65:B2:8E:6D:67:5B"
+          if [ -z "$DN" ] || [ -z "$SHA256" ]; then
+            echo "::error::APK için imza sertifikası bilgisi okunamadı."
+            exit 1
+          fi
+          DN_NORMALIZED="$(printf '%s' "$DN" | tr ',' '\n' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//;s/[[:space:]]*=[[:space:]]*/=/' | sort | paste -sd, -)"
+          EXPECTED_DN_NORMALIZED="$(printf '%s\n' 'CN=FatigueLab' 'O=lyldz' 'C=TR' | sort | paste -sd, -)"
+          if [ "$DN_NORMALIZED" != "$EXPECTED_DN_NORMALIZED" ]; then
+            echo "::error::Beklenmeyen sertifika DN: $DN"
+            exit 1
+          fi
+          if [ "$SHA256" != "$EXPECTED_SHA256" ]; then
+            echo "::error::Beklenmeyen sertifika SHA-256: $SHA256"
+            exit 1
+          fi
+          echo "APK imzası doğrulandı: DN=$DN SHA-256=$SHA256"
+
+          echo "== aapt2 dump badging =="
+          BADGING="$("$AAPT2" dump badging "$APK_NAME")"
+          printf '%s\n' "$BADGING" | grep -E "^(package:|sdkVersion:|targetSdkVersion:)" || true
+          PKG_NAME="$(printf '%s\n' "$BADGING" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -1)"
+          VERSION_NAME="$(printf '%s\n' "$BADGING" | sed -n "s/.* versionName='\([^']*\)'.*/\1/p" | head -1)"
+          VERSION_CODE="$(printf '%s\n' "$BADGING" | sed -n "s/.* versionCode='\([^']*\)'.*/\1/p" | head -1)"
+          if [ "$PKG_NAME" != "com.fatiguelab.app" ]; then
+            echo "::error::Paket adı beklenenle uyuşmuyor: $PKG_NAME"
+            exit 1
+          fi
+          if [ "$VERSION_NAME" != "$TAG_VERSION" ]; then
+            echo "::error::Etiket ($GITHUB_REF_NAME) ile versionName ($VERSION_NAME) uyuşmuyor."
+            exit 1
+          fi
+          if ! [[ "$VERSION_CODE" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::versionCode pozitif tam sayı değil: $VERSION_CODE"
+            exit 1
+          fi
+          if printf '%s\n' "$BADGING" | grep -q "application-debuggable"; then
+            echo "::error::Release APK debuggable olmamalı."
+            exit 1
+          fi
+          echo "APK doğrulandı: package=$PKG_NAME versionName=$VERSION_NAME versionCode=$VERSION_CODE debuggable=no"
+
+          sha256sum "$APK_NAME" > "$APK_NAME.sha256"
+          sha256sum -c "$APK_NAME.sha256"
+          cat "$APK_NAME.sha256"
+
+      - name: GitHub Release yayınla
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: FatigueLab ${{ github.ref_name }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          body: |
+            ## FatigueLab ${{ github.ref_name }}
+
+            İmzalı tekil evrensel release APK'sı ve SHA-256 checksum dosyası.
+
+            - **Dosyalar:** `FatigueLab-${{ github.ref_name }}.apk` ve `FatigueLab-${{ github.ref_name }}.apk.sha256`
+            - **Doğrulama:** `zipalign -c -v 4`, `apksigner verify` (v1-v4 şema kontrolü + sertifika DN/SHA-256) ve `aapt2 dump badging` (paket adı, sürüm, debuggable değil) adımlarından geçmiştir.
+            - **Checksum:** `sha256sum -c FatigueLab-${{ github.ref_name }}.apk.sha256`
+            - Uygulama içi güncelleyici kararlı GitHub sürümlerini denetler; indirilen APK kurulmadan önce SHA-256 ve imza uyumluluğu doğrulanır.
+          files: |
+            FatigueLab-${{ github.ref_name }}.apk
+            FatigueLab-${{ github.ref_name }}.apk.sha256
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Release anahtarını sil
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/fatiguelab-release.jks"
+          echo "Geçici release keystore silindi."

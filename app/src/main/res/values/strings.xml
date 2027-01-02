@@ -464,4 +464,25 @@
     <!-- Aşama 8 — Glance ana ekran widget'ı -->
     <string name="widget_label">FatigueLab Yorgunluk</string>
     <string name="widget_description">Genel hazırlığınızı ve en yorgun kas gruplarınızı gösterir.</string>
+
+    <!-- Uygulama içi güncelleyici (GitHub Releases) -->
+    <string name="update_title">Güncellemeler</string>
+    <string name="update_current_version">Kurulu sürüm: %1$s (%2$d)</string>
+    <string name="update_check">Güncellemeleri denetle</string>
+    <string name="update_checking">Güncellemeler denetleniyor…</string>
+    <string name="update_up_to_date">FatigueLab güncel.</string>
+    <string name="update_available">Yeni sürüm: %1$s</string>
+    <string name="update_size">Boyut: %1$s MB</string>
+    <string name="update_download_install">İndir ve kur</string>
+    <string name="update_downloading">Güncelleme indiriliyor</string>
+    <string name="update_cancel">İndirmeyi iptal et</string>
+    <string name="update_downloaded">Yeni sürüm: %1$s indirildi</string>
+    <string name="update_ready_note">İndirme tamam. Kurulum ekranını istediğiniz zaman buradan yeniden açabilirsiniz.</string>
+    <string name="update_install">Güncellemeyi kur</string>
+    <string name="update_installing">%1$s sürümü kuruluyor. Kurulum ekranı açıldı; talimatları izleyerek güncellemeyi tamamlayın.</string>
+    <string name="update_reopen_installer">Kurulum ekranını yeniden aç</string>
+    <string name="update_permission_needed">Kurulum için izin gerekiyor: açılan ekranda \"Bu kaynağa izin ver\" seçeneğini açıp geri dönün.</string>
+    <string name="update_permission_button">Kurulum iznini ver</string>
+    <string name="update_retry">Tekrar dene</string>
+    <string name="update_disclaimer">Güncellemeler GitHub\'daki FatigueLab kararlı sürümlerinden denetlenir; cihaz bilgisi gönderilmez. İndirilen dosya kurulmadan önce doğrulanır.</string>
 </resources>

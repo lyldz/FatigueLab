@@ -6,6 +6,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
+/** Sayısal değerlerde eşit haneli (tabular) rakamlar kullanır. */
+fun TextStyle.tnum(): TextStyle = copy(fontFeatureSettings = "tnum")
+
 /**
  * FatigueLab için sade, yüksek okunabilirliğe sahip tipografi ölçeği.
  */

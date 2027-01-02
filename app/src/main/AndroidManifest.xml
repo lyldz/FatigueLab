@@ -3,6 +3,8 @@
 
     <!-- Liftosaur REST API (HTTPS) için ağ erişimi; cleartext HTTP kapalıdır. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Uygulama içi güncelleyici: kullanıcı onayıyla APK yükleyici ekranını açmak için. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <application
         android:allowBackup="false"
@@ -36,6 +38,15 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/fatigue_widget_info" />
         </receiver>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

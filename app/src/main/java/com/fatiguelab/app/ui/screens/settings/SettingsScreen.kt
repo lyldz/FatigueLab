@@ -44,11 +44,15 @@ import com.fatiguelab.app.data.importer.LiftosaurJsonFileReader
 import com.fatiguelab.app.data.importer.LiftosaurJsonPicker
 import com.fatiguelab.app.domain.engine.Sex
 import com.fatiguelab.app.domain.navigation.ModuleVisibility
+import com.fatiguelab.app.data.update.UpdateInfo
+import com.fatiguelab.app.ui.UpdateUiState
+import com.fatiguelab.app.ui.UpdateViewModel
 import com.fatiguelab.app.ui.components.InfoBanner
 import com.fatiguelab.app.ui.components.LabCard
 import com.fatiguelab.app.ui.components.ScreenHeader
 import com.fatiguelab.app.ui.components.SectionTitle
 import com.fatiguelab.app.ui.components.SelectorChips
+import com.fatiguelab.app.ui.components.UpdateCard
 import com.fatiguelab.app.ui.theme.FatigueLabTheme
 import com.fatiguelab.app.ui.theme.IceWhite
 import com.fatiguelab.app.ui.theme.ObsidianBg
@@ -63,6 +67,7 @@ import kotlinx.coroutines.withContext
 fun SettingsRoute(
     onOpenAliases: () -> Unit,
     onOpenAbout: () -> Unit,
+    updateViewModel: UpdateViewModel? = null,
     viewModel: SettingsViewModel = viewModel(
         factory = SettingsViewModel.factory(LocalContext.current),
     ),
@@ -70,6 +75,10 @@ fun SettingsRoute(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val updater = updateViewModel
+        ?: androidx.lifecycle.viewmodel.compose.viewModel(factory = UpdateViewModel.factory(context))
+    val updateState by updater.uiState.collectAsStateWithLifecycle()
+    val updateResumeTick by updater.resumeTick.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -106,6 +115,14 @@ fun SettingsRoute(
         onOpenAliases = onOpenAliases,
         onOpenAbout = onOpenAbout,
         onImportJsonClick = { importLauncher.launch(LiftosaurJsonPicker.MIME_TYPES) },
+        updateState = updateState,
+        updateVersion = updater.currentVersion,
+        updateVersionCode = updater.currentVersionCode,
+        updateResumeTick = updateResumeTick,
+        onCheckUpdate = updater::checkForUpdates,
+        onDownloadUpdate = updater::startUpdateDownload,
+        onCancelUpdateDownload = updater::cancelUpdateDownload,
+        onInstallReadyUpdate = updater::installReadyUpdate,
         modifier = modifier,
     )
 }
@@ -130,6 +147,14 @@ fun SettingsScreen(
     onOpenAliases: () -> Unit,
     onOpenAbout: () -> Unit,
     onImportJsonClick: () -> Unit = {},
+    updateState: UpdateUiState = UpdateUiState.Idle,
+    updateVersion: String = "0.1.0",
+    updateVersionCode: Long = 1L,
+    updateResumeTick: Int = 0,
+    onCheckUpdate: () -> Unit = {},
+    onDownloadUpdate: (UpdateInfo) -> Unit = {},
+    onCancelUpdateDownload: () -> Unit = {},
+    onInstallReadyUpdate: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -186,6 +211,16 @@ fun SettingsScreen(
             state = state,
             onRacesVisibilityChange = onRacesVisibilityChange,
             onHiitVisibilityChange = onHiitVisibilityChange,
+        )
+        UpdateCard(
+            currentVersion = updateVersion,
+            currentVersionCode = updateVersionCode,
+            state = updateState,
+            resumeTick = updateResumeTick,
+            onCheck = onCheckUpdate,
+            onDownload = onDownloadUpdate,
+            onCancelDownload = onCancelUpdateDownload,
+            onInstallReady = onInstallReadyUpdate,
         )
         AliasAndAboutCards(
             onOpenAliases = onOpenAliases,
