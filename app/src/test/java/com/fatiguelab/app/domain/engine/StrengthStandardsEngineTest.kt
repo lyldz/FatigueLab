@@ -444,4 +444,32 @@ class StrengthStandardsEngineTest {
             parsed.evaluate("Back Squat", Sex.MALE, 30, 83.0, 135.0),
         )
     }
+
+    @Test
+    fun fromJsonOrEmpty_handlesCorruptMissingAndEmptyJsonWithoutThrowing() {
+        val corrupt = StrengthStandardsEngine.fromJsonOrEmpty("{bozuk json")
+        assertEquals(0, corrupt.liftCount)
+        assertEquals(0, corrupt.rowCount)
+        assertNull(corrupt.evaluate("Back Squat", Sex.MALE, 30, 83.0, 135.0))
+        assertNull(corrupt.adjustedThresholds("Back Squat", Sex.MALE, 30, 83.0))
+
+        val emptyObject = StrengthStandardsEngine.fromJsonOrEmpty("{}")
+        assertEquals(0, emptyObject.liftCount)
+        assertNull(emptyObject.evaluate("Back Squat", Sex.MALE, -5, 83.0, 135.0))
+
+        val blank = StrengthStandardsEngine.fromJsonOrEmpty("   ")
+        assertEquals(0, blank.liftCount)
+        assertNull(blank.weightClassFor(Sex.FEMALE, Double.NaN))
+
+        val real = context.assets.open(StrengthStandardsEngine.ASSET_NAME)
+            .bufferedReader(Charsets.UTF_8)
+            .use { it.readText() }
+        val parsed = StrengthStandardsEngine.fromJsonOrEmpty(real)
+        assertEquals(19, parsed.liftCount)
+        assertEquals(304, parsed.rowCount)
+        assertEquals(
+            engine.evaluate("Back Squat", Sex.MALE, 30, 83.0, 135.0),
+            parsed.evaluate("Back Squat", Sex.MALE, 30, 83.0, 135.0),
+        )
+    }
 }

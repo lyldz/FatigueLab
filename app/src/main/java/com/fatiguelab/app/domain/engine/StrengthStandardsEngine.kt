@@ -490,12 +490,23 @@ class StrengthStandardsEngine private constructor(
             return StrengthStandardsEngine(asset)
         }
 
+        /**
+         * Bozuk veya boş JSON'da istisna fırlatmadan boş tablo döndürür;
+         * [evaluate] bu durumda `null` verir.
+         */
+        fun fromJsonOrEmpty(jsonText: String): StrengthStandardsEngine =
+            runCatching { fromJson(jsonText) }.getOrElse {
+                StrengthStandardsEngine(StrengthStandardsAsset())
+            }
+
         fun fromAsset(context: Context): StrengthStandardsEngine {
-            val text = context.applicationContext.assets
-                .open(ASSET_NAME)
-                .bufferedReader(Charsets.UTF_8)
-                .use { it.readText() }
-            return fromJson(text)
+            val text = runCatching {
+                context.applicationContext.assets
+                    .open(ASSET_NAME)
+                    .bufferedReader(Charsets.UTF_8)
+                    .use { it.readText() }
+            }.getOrNull() ?: return fromJsonOrEmpty("")
+            return fromJsonOrEmpty(text)
         }
     }
 }

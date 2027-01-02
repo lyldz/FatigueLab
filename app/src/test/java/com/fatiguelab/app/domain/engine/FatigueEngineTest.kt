@@ -374,6 +374,43 @@ class FatigueEngineTest {
         assertEquals(0.0, chest.hoursSinceLastSet!!, 1e-9)
     }
 
+    @Test
+    fun futureDatedSets_areIgnoredAndDoNotProduceNegativeHours() {
+        val futureOnly = engine.computeSnapshot(
+            listOf(
+                session(
+                    id = 1,
+                    date = NOW + 24 * hour,
+                    sets = listOf(set(timestamp = NOW + 24 * hour)),
+                ),
+            ),
+            NOW,
+        ).forMuscle(MuscleGroups.CHEST)!!
+        assertEquals(0.0, futureOnly.activeStimulus, 0.0)
+        assertEquals(0f, futureOnly.fatigue, 0f)
+        assertNull(futureOnly.lastTrainedEpochMillis)
+        assertNull(futureOnly.hoursSinceLastSet)
+        assertTrue(futureOnly.recovered)
+
+        val mixed = engine.computeSnapshot(
+            listOf(
+                session(id = 2, date = NOW, sets = listOf(set(timestamp = NOW))),
+                session(
+                    id = 3,
+                    date = NOW + hour,
+                    sets = listOf(set(timestamp = NOW + hour)),
+                ),
+            ),
+            NOW,
+        ).forMuscle(MuscleGroups.CHEST)!!
+        assertEquals(0.42, mixed.activeStimulus, 1e-9)
+        assertEquals(NOW, mixed.lastTrainedEpochMillis)
+        val hoursSince = mixed.hoursSinceLastSet
+        assertNotNull(hoursSince)
+        assertEquals(0.0, hoursSince ?: -1.0, 1e-9)
+        assertTrue((hoursSince ?: -1.0) >= 0.0)
+    }
+
     companion object {
         private const val NOW = 1_800_000_000_000L
     }

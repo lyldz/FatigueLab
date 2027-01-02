@@ -112,6 +112,8 @@ class FatigueEngine(
                 if (!stimulus.isFinite() || stimulus <= 0.0) continue
 
                 val setTime = set.timestampEpochMillis.takeIf { it > 0L } ?: session.dateEpochMillis
+                // Gelecek tarihli setler henüz gerçekleşmediği için yorgunluğa yazılmaz.
+                if (setTime > nowEpochMillis) continue
                 val elapsedHours =
                     ((nowEpochMillis - setTime).coerceAtLeast(0L)).toDouble() / HOUR_MILLIS
                 val primary = resolveGroup(set.muscleGroup)
