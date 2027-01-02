@@ -134,12 +134,34 @@ enum class FatigueLabScreen(
     PROGRESS("progress", "Gelişim", null, bottomTab = BottomTab.PROGRESS),
     ;
 
+    /**
+     * Henüz gerçek içeriği gelmemiş Aşama 7 ekranları. Yan menüde `A7`
+     * rozeti yalnızca bu ekranlarda gösterilir; Aşama 6 kuvvet ekranları
+     * gerçek ekranlarla değiştirildi.
+     */
+    val isPlaceholder: Boolean
+        get() = this == RACES || this == HIIT
+
     companion object {
         /** Yan menüde listelenen 11 ekran (kategori başlığı olanlar). */
         val drawerScreens: List<FatigueLabScreen> = entries.filter { it.category != null }
 
         /** Yan menünün alt bölümü. */
         val drawerFooterScreens: List<FatigueLabScreen> = listOf(SETTINGS, ABOUT)
+
+        /** Gelişim sekmesindeki 4 kuvvet özet kartının hedef ekranları. */
+        val progressHubStrengthScreens: List<FatigueLabScreen> = listOf(
+            VOLUME_FREQUENCY,
+            PERSONAL_RECORDS,
+            STRENGTH_PROGRESS,
+            STRENGTH_STANDARDS,
+        )
+
+        /** Gelişim sekmesindeki 2 analiz kısayolunun hedef ekranları. */
+        val progressHubAnalysisScreens: List<FatigueLabScreen> = listOf(
+            PERIOD_COMPARE,
+            TRAINING_LOAD,
+        )
 
         fun fromRoute(route: String?): FatigueLabScreen? =
             entries.firstOrNull { it.route == route }
