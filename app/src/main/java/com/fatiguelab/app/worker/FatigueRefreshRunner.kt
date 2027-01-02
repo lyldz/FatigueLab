@@ -1,6 +1,7 @@
 package com.fatiguelab.app.worker
 
 import com.fatiguelab.app.data.cache.FatigueSnapshotCache
+import com.fatiguelab.app.data.cache.FatigueSnapshotPublisher
 import com.fatiguelab.app.data.local.CompletedSetEntity
 import com.fatiguelab.app.data.local.WorkoutSessionEntity
 import com.fatiguelab.app.data.repository.SyncFailureReason
@@ -11,6 +12,7 @@ import com.fatiguelab.app.data.security.AppPreferences
 import com.fatiguelab.app.domain.engine.FatigueEngine
 import com.fatiguelab.app.domain.engine.FatigueSnapshot
 import com.fatiguelab.app.domain.engine.TrainingSessionInput
+import kotlinx.coroutines.CancellationException
 
 /** Çalışma modu isteği. */
 enum class RefreshMode {
@@ -71,6 +73,7 @@ class FatigueRefreshRunner(
     private val remoteRepository: WorkoutRepository,
     private val readPreferences: suspend () -> AppPreferences,
     private val snapshotCache: FatigueSnapshotCache? = null,
+    private val snapshotPublisher: FatigueSnapshotPublisher? = null,
     private val mapper: TrainingDataMapper = TrainingDataMapper(),
     private val fatigueEngine: FatigueEngine = FatigueEngine(),
     private val clock: () -> Long = System::currentTimeMillis,
@@ -110,6 +113,7 @@ class FatigueRefreshRunner(
         val inputs = loadInputs(demoRepository, sessions)
         val snapshot = computeSnapshot(inputs, preferences, now)
         snapshotCache?.save(snapshot, now)
+        publishWidgetSnapshot(snapshot, now)
         return FatigueRefreshResult.Success(
             FatigueRefreshOutcome(
                 path = RefreshPath.DEMO_LOCAL,
@@ -132,6 +136,7 @@ class FatigueRefreshRunner(
                 val inputs = loadInputs(remoteRepository, sessions)
                 val snapshot = computeSnapshot(inputs, preferences, now)
                 snapshotCache?.save(snapshot, now)
+                publishWidgetSnapshot(snapshot, now)
                 FatigueRefreshResult.Success(
                     FatigueRefreshOutcome(
                         path = RefreshPath.REMOTE_SYNC,
@@ -151,6 +156,7 @@ class FatigueRefreshRunner(
                     val inputs = loadInputs(remoteRepository, sessions)
                     val snapshot = computeSnapshot(inputs, preferences, now)
                     snapshotCache?.save(snapshot, now)
+                    publishWidgetSnapshot(snapshot, now)
                     FatigueRefreshResult.Success(
                         FatigueRefreshOutcome(
                             path = RefreshPath.LOCAL_ONLY,
@@ -192,6 +198,21 @@ class FatigueRefreshRunner(
         nowEpochMillis = now,
         recoverySpeedMultiplier = preferences.recoverySpeedMultiplier,
     )
+
+    /**
+     * Widget özetini yayınlar. Yayıncı hata verirse ana yorgunluk akışı
+     * etkilenmez (iptal sinyali yine iletilir).
+     */
+    private suspend fun publishWidgetSnapshot(snapshot: FatigueSnapshot, now: Long) {
+        val publisher = snapshotPublisher ?: return
+        try {
+            publisher.publish(snapshot, now)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Throwable) {
+            // Widget güncellemesi ana akışı düşürmemeli.
+        }
+    }
 
     private suspend fun loadInputs(
         repository: WorkoutRepository,

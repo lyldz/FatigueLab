@@ -8,6 +8,7 @@ import androidx.work.workDataOf
 import com.fatiguelab.app.data.FatigueLabContainer
 import com.fatiguelab.app.data.repository.SyncResult
 import com.fatiguelab.app.domain.engine.FatigueEngine
+import com.fatiguelab.app.widget.WidgetFatigueSnapshotPublisher
 
 /**
  * Periyodik veya tek seferlik Liftosaur senkronizasyonu + kas yorgunluğu
@@ -57,6 +58,7 @@ class FatigueSyncWorker(
             remoteRepository = container.remoteRepository,
             readPreferences = { container.appPreferencesStore.current() },
             snapshotCache = container.fatigueSnapshotCache,
+            snapshotPublisher = WidgetFatigueSnapshotPublisher(applicationContext),
             mapper = container.trainingDataMapper,
             fatigueEngine = FatigueEngine(),
             clock = System::currentTimeMillis,

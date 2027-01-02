@@ -168,6 +168,8 @@ class OnboardingViewModel(
                                 throw IllegalStateException(result.message)
                             }
                             container.appPreferencesStore.setOnboardingCompleted(true)
+                            runCatching { container.refreshFatigueSnapshotLocally() }
+                            container.notifyDataChanged()
                         },
                         scheduleWork = {
                             FatigueWorkScheduler.scheduleForCurrentMode(
@@ -183,6 +185,8 @@ class OnboardingViewModel(
                                     is SyncResult.Failure -> result.message
                                 }
                             }.getOrElse { error -> error.message }
+                            runCatching { container.refreshFatigueSnapshotLocally() }
+                            container.notifyDataChanged()
                             // Onboarding kapısı tercihlere bağlıdır; senkron denemesinden
                             // sonra tamamlanır ki Genel Bakış boş Room ile açılmasın.
                             // Ağ hatası kurulumu kilitlemez.

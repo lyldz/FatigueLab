@@ -335,4 +335,87 @@ class FatigueRefreshRunnerTest {
         assertEquals(RefreshPath.DEMO_LOCAL, (result as FatigueRefreshResult.Success).outcome.path)
         assertEquals(0, remote.syncCalls)
     }
+
+    @Test
+    fun snapshotPublisher_receivesComputedSnapshotForDemoLocalPath() = runBlocking {
+        val (sessions, sets) = demoFixtures()
+        val demo = FakeWorkoutRepository(sessions = sessions, setsBySession = sets)
+        val published = mutableListOf<Pair<com.fatiguelab.app.domain.engine.FatigueSnapshot, Long>>()
+        val runner = FatigueRefreshRunner(
+            demoRepository = demo,
+            remoteRepository = FakeWorkoutRepository(),
+            readPreferences = { AppPreferences(demoModeEnabled = true) },
+            snapshotCache = FakeSnapshotCache(),
+            snapshotPublisher = { snapshot, savedAt -> published.add(snapshot to savedAt) },
+            clock = { now },
+        )
+
+        val result = runner.execute(RefreshMode.DEMO)
+        assertTrue(result is FatigueRefreshResult.Success)
+        val outcome = (result as FatigueRefreshResult.Success).outcome
+        assertEquals(1, published.size)
+        assertEquals(outcome.snapshot, published.single().first)
+        assertEquals(now, published.single().second)
+    }
+
+    @Test
+    fun snapshotPublisher_receivesComputedSnapshotForRemoteSuccessAndLocalOnly() = runBlocking {
+        // Uzak başarı
+        val session = testSessionEntity(id = 1, dateEpochMillis = now, isDemoData = false)
+        val remote = FakeWorkoutRepository(sessions = listOf(session), setsBySession = mapOf(1L to demoFixtures().second.getValue(1L)))
+        remote.syncHandler = {
+            SyncResult.Success(
+                syncedAtEpochMillis = now,
+                sessionsSynced = 1,
+                setsSynced = 1,
+                isDemoData = false,
+            )
+        }
+        var remotePublishes = 0
+        val remoteRunner = FatigueRefreshRunner(
+            demoRepository = FakeWorkoutRepository(),
+            remoteRepository = remote,
+            readPreferences = { AppPreferences(demoModeEnabled = false) },
+            snapshotPublisher = { _, _ -> remotePublishes++ },
+            clock = { now },
+        )
+        assertTrue(remoteRunner.execute(RefreshMode.REMOTE) is FatigueRefreshResult.Success)
+        assertEquals(1, remotePublishes)
+
+        // Token yok (NOT_CONFIGURED) → LOCAL_ONLY yolu
+        val localRemote = FakeWorkoutRepository(sessions = listOf(session), setsBySession = mapOf(1L to demoFixtures().second.getValue(1L)))
+        localRemote.syncHandler = {
+            SyncResult.Failure(SyncFailureReason.NOT_CONFIGURED, "API anahtarı ayarlanmamış")
+        }
+        var localPublishes = 0
+        val localRunner = FatigueRefreshRunner(
+            demoRepository = FakeWorkoutRepository(),
+            remoteRepository = localRemote,
+            readPreferences = { AppPreferences(demoModeEnabled = false) },
+            snapshotPublisher = { _, _ -> localPublishes++ },
+            clock = { now },
+        )
+        assertTrue(localRunner.execute(RefreshMode.REMOTE) is FatigueRefreshResult.Success)
+        assertEquals(1, localPublishes)
+    }
+
+    @Test
+    fun snapshotPublisherFailure_doesNotBreakRefreshOrCacheSave() = runBlocking {
+        val (sessions, sets) = demoFixtures()
+        val demo = FakeWorkoutRepository(sessions = sessions, setsBySession = sets)
+        val cache = FakeSnapshotCache()
+        val runner = FatigueRefreshRunner(
+            demoRepository = demo,
+            remoteRepository = FakeWorkoutRepository(),
+            readPreferences = { AppPreferences(demoModeEnabled = true) },
+            snapshotCache = cache,
+            snapshotPublisher = { _, _ -> throw IllegalStateException("widget hatası") },
+            clock = { now },
+        )
+
+        val result = runner.execute(RefreshMode.DEMO)
+        assertTrue(result is FatigueRefreshResult.Success)
+        assertEquals(1, cache.saved.size)
+        assertEquals(RefreshPath.DEMO_LOCAL, (result as FatigueRefreshResult.Success).outcome.path)
+    }
 }

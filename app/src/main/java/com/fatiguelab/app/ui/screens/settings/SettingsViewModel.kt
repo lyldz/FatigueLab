@@ -54,6 +54,32 @@ data class SettingsUiState(
 }
 
 /**
+ * JSON içe aktarma başarı özetinin kaynak modu netliğini üreten saf yardımcı.
+ *
+ * İçe aktarma veritabanına her zaman yerel yazar; kullanıcının kayıtlı API
+ * anahtarı silinmez. Aktif kaynak Liftosaur API ise kullanıcıya çevrimdışı
+ * yerel mod (Demo Modu) seçeneği açıkça hatırlatılır.
+ */
+internal object SettingsImportSummary {
+    fun compose(
+        baseMessage: String,
+        demoModeEnabled: Boolean,
+        tokenPresent: Boolean,
+    ): String = when {
+        demoModeEnabled ->
+            "$baseMessage • Aktif kaynak: Demo Modu (yerel/çevrimdışı)."
+
+        tokenPresent ->
+            "$baseMessage • Aktif kaynak: Liftosaur API. İçe aktarılan veriler yerel olarak kaydedildi; " +
+                "çevrimdışı kullanmak için Demo Modu'na geçin. Kayıtlı API anahtarınız silinmez."
+
+        else ->
+            "$baseMessage • Aktif kaynak: Liftosaur API (kayıtlı anahtar yok). İçe aktarılan veriler " +
+                "yerel olarak kaydedildi; çevrimdışı kullanmak için Demo Modu'na geçin."
+    }
+}
+
+/**
  * Ayarlar ekranının durum tutucusu:
  * - Veri kaynağı (Demo ↔ Liftosaur API) geçişinde `scheduleForCurrentMode`
  *   yeniden çağrılır.
@@ -333,7 +359,11 @@ class SettingsViewModel(
                     _uiState.update {
                         it.copy(
                             isImporting = false,
-                            statusMessage = result.message,
+                            statusMessage = SettingsImportSummary.compose(
+                                baseMessage = result.message,
+                                demoModeEnabled = it.preferences.demoModeEnabled,
+                                tokenPresent = it.tokenPresent,
+                            ),
                         )
                     }
                     reload(syncFields = false)
@@ -460,6 +490,8 @@ class SettingsViewModel(
                                 throw IllegalStateException(result.message)
                             }
                             container.appPreferencesStore.setOnboardingCompleted(true)
+                            runCatching { container.refreshFatigueSnapshotLocally() }
+                            container.notifyDataChanged()
                         },
                         setProfile = { profile ->
                             container.appPreferencesStore.setProfile(
@@ -479,7 +511,10 @@ class SettingsViewModel(
                         },
                         performSync = {
                             when (val result = container.currentRepository().sync()) {
-                                is SyncResult.Success -> null
+                                is SyncResult.Success -> {
+                                    runCatching { container.refreshFatigueSnapshotLocally() }
+                                    null
+                                }
                                 is SyncResult.Failure -> result.message
                             }
                         },

@@ -177,7 +177,10 @@ class OverviewViewModel(
                         },
                         refreshSource = {
                             when (val result = container.currentRepository().sync()) {
-                                is SyncResult.Success -> null
+                                is SyncResult.Success -> {
+                                    runCatching { container.refreshFatigueSnapshotLocally() }
+                                    null
+                                }
                                 is SyncResult.Failure -> result.message
                             }
                         },

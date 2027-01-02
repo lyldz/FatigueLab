@@ -390,4 +390,65 @@ class LiftosaurJsonParserTest {
         assertEquals(key, LiftosaurRecordIds.dedupeId(withoutId.copy(id = null)))
         assertTrue(LiftosaurRecordIds.dedupeId(withoutId.copy(dayName = null)).contains("||5/3/1"))
     }
+
+    @Test
+    fun builtInSingleWordIds_resolveToReadableNamesWithoutOverridingExplicitNames() {
+        val json = """
+            {
+              "history": [
+                {
+                  "date": "2026-05-03",
+                  "entries": [
+                    { "exercise": { "id": "squat" }, "sets": [ { "reps": 5 } ] },
+                    { "exercise": { "id": "deadlift" }, "sets": [ { "reps": 3 } ] },
+                    { "exercise": { "id": "benchPress" }, "sets": [ { "reps": 5 } ] },
+                    { "exercise": { "id": "barbellRow" }, "sets": [ { "reps": 8 } ] },
+                    { "exercise": { "id": "dip" }, "sets": [ { "reps": 10 } ] },
+                    { "exercise": { "id": "opaqueid" }, "sets": [ { "reps": 12 } ] },
+                    {
+                      "exercise": { "id": "squat", "name": "Barbell Squat (API)" },
+                      "sets": [ { "reps": 5 } ]
+                    }
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+        val exercises = parsed(json).single().exercises
+        assertEquals(
+            listOf(
+                "Squat",
+                "Deadlift",
+                "Bench Press",
+                "Barbell Row",
+                "Dip",
+                "Custom exercise",
+                "Barbell Squat (API)",
+            ),
+            exercises.map { it.name },
+        )
+    }
+
+    @Test
+    fun customSettingsName_takesPrecedenceOverBuiltInIdMapping() {
+        val json = """
+            {
+              "settings": {
+                "exercises": {
+                  "squat": { "name": "Bacak Günü Squat" }
+                }
+              },
+              "history": [
+                {
+                  "date": "2026-05-04",
+                  "entries": [
+                    { "exercise": { "id": "squat" }, "sets": [ { "reps": 5 } ] }
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+        val exercise = parsed(json).single().exercises.single()
+        assertEquals("Bacak Günü Squat", exercise.name)
+    }
 }
