@@ -194,6 +194,50 @@ class ProgressHubPresenterTest {
         assertNotNull(summary.standards.missingFieldLabels)
     }
 
+    @Test
+    fun recordsSummary_resolvesTurkishCatalogNameFromOpenGymId() {
+        val catalog = listOf(
+            Exercise(
+                id = "0025",
+                nameEn = "barbell bench press",
+                nameTr = "halter bench press",
+                bodyPart = "chest",
+                equipment = "barbell",
+                category = "strength",
+                primaryMuscles = listOf("chest"),
+                secondaryMuscles = emptyList(),
+                instructionsTr = emptyList(),
+            ),
+        )
+        val sessions = listOf(
+            TrainingSessionInput(
+                sessionId = 1L,
+                dateEpochMillis = now,
+                sets = listOf(
+                    TrainingSetInput(
+                        exerciseName = "Bench Press",
+                        weightKg = 100.0,
+                        reps = 5,
+                        rpe = 8.0,
+                        muscleGroup = MuscleGroups.CHEST,
+                        openGymId = "0025",
+                    ),
+                ),
+            ),
+        )
+        val summary = presenter.build(
+            sessions = sessions,
+            nowEpochMillis = now,
+            catalog = catalog,
+            sex = Sex.MALE,
+            age = 30,
+            bodyWeightKg = 83.0,
+            standardsEngine = standardsEngine,
+        )
+        assertEquals("halter bench press", summary.records.topExerciseNameTr)
+        assertTrue(summary.records.hasData)
+    }
+
     companion object {
         private val MINIMAL_JSON = """
             {

@@ -239,6 +239,44 @@ class StrengthProgressEngineTest {
         assertTrue(engine.filterSelector(selector, "yok").isEmpty())
     }
 
+    @Test
+    fun selector_resolvesTurkishCatalogNameFromOpenGymIdWhenLiftosaurNameDiffers() {
+        val catalog = listOf(
+            Exercise(
+                id = "0025",
+                nameEn = "barbell bench press",
+                nameTr = "halter bench press",
+                bodyPart = "chest",
+                equipment = "barbell",
+                category = "strength",
+                primaryMuscles = listOf("chest"),
+                secondaryMuscles = emptyList(),
+                instructionsTr = emptyList(),
+            ),
+        )
+        val sessions = listOf(
+            session(
+                id = 1L,
+                dayIndex = 10L,
+                sets = listOf(
+                    setWithOpenGymId(
+                        name = "Bench Press",
+                        weightKg = 100.0,
+                        reps = 5,
+                        openGymId = "0025",
+                    ),
+                ),
+            ),
+        )
+        val item = engine.buildSelector(sessions, catalog).single()
+        assertEquals("halter bench press", item.nameTr)
+        assertEquals("Bench Press", item.nameEn)
+        assertEquals(
+            listOf("bench press"),
+            engine.filterSelector(listOf(item), "halter").map { it.exerciseKey },
+        )
+    }
+
     private fun setWithOpenGymId(
         name: String,
         weightKg: Double,

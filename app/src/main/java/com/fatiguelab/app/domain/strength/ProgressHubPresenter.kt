@@ -174,7 +174,17 @@ class ProgressHubPresenter(
         val top = records.maxByOrNull { it.bestE1RmKg ?: it.bestWeightKg }
         val directory = ExerciseNameDirectory(catalog)
         val topNameTr = top?.let { record ->
-            directory.displayInfo(openGymId = null, analysisName = record.exerciseName).nameTr
+            val openGymId = sessions.asSequence()
+                .flatMap { session -> session.sets.asSequence() }
+                .firstOrNull { set ->
+                    PersonalRecordEngine.exerciseKey(set.exerciseName) == record.exerciseKey &&
+                        !set.openGymId.isNullOrBlank()
+                }
+                ?.openGymId
+            directory.displayInfo(
+                openGymId = openGymId,
+                analysisName = record.exerciseName,
+            ).nameTr
         }
         return RecordsHubSummary(
             exerciseCount = records.size,

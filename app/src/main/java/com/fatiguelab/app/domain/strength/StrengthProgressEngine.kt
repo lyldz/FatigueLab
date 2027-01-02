@@ -131,16 +131,25 @@ class StrengthProgressEngine(
     ): List<ExerciseSelectorItem> {
         val directory = ExerciseNameDirectory(catalog)
         val names = LinkedHashMap<String, String>()
+        val openGymIds = LinkedHashMap<String, String>()
         for (session in sessions) {
             for (set in session.sets) {
                 val raw = set.exerciseName.trim()
                 if (raw.isEmpty()) continue
                 val key = PersonalRecordEngine.exerciseKey(raw)
-                if (key.isNotEmpty()) names.putIfAbsent(key, raw)
+                if (key.isEmpty()) continue
+                names.putIfAbsent(key, raw)
+                val openGymId = set.openGymId?.trim().orEmpty()
+                if (openGymId.isNotEmpty() && openGymIds[key].isNullOrEmpty()) {
+                    openGymIds[key] = openGymId
+                }
             }
         }
         val items = names.map { (key, rawName) ->
-            val info = directory.displayInfo(openGymId = null, analysisName = rawName)
+            val info = directory.displayInfo(
+                openGymId = openGymIds[key],
+                analysisName = rawName,
+            )
             val matchingSessions = sessions.filter { session ->
                 session.sets.any { set ->
                     PersonalRecordEngine.exerciseKey(set.exerciseName) == key &&
