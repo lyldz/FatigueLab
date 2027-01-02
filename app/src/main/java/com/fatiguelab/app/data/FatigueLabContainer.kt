@@ -133,10 +133,19 @@ class FatigueLabContainer private constructor(context: Context) {
 
     /** Motorlar için eğitim girdileri; takma adlar analiz kopyasına uygulanır. */
     suspend fun loadAnalysisSessions(): List<TrainingSessionInput> {
-        val data = loadSessionDataSet()
-        val mapped = trainingDataMapper.mapSessions(data.sessions, data.setsBySession)
+        val mapped = loadRawSessions()
         val aliases = exerciseAliasStore.load()
         return ExerciseAliases.applyToSessions(mapped, aliases)
+    }
+
+    /**
+     * Takma ad uygulanmamış ham eğitim girdileri. Antrenman kayıtlarındaki
+     * özgün adlar korunur; ekranlar takma adları yalnızca analiz kopyasında
+     * uygular.
+     */
+    suspend fun loadRawSessions(): List<TrainingSessionInput> {
+        val data = loadSessionDataSet()
+        return trainingDataMapper.mapSessions(data.sessions, data.setsBySession)
     }
 
     /**

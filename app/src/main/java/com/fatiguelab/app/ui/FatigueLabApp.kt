@@ -65,12 +65,16 @@ import com.fatiguelab.app.ui.screens.musclemap.MuscleMapRoute
 import com.fatiguelab.app.ui.screens.onboarding.OnboardingRoute
 import com.fatiguelab.app.ui.screens.overview.OverviewRoute
 import com.fatiguelab.app.ui.screens.periodcompare.PeriodCompareRoute
+import com.fatiguelab.app.ui.screens.personalrecords.PersonalRecordsRoute
 import com.fatiguelab.app.ui.screens.placeholders.StagePlaceholderScreen
-import com.fatiguelab.app.ui.screens.progress.ProgressScreen
+import com.fatiguelab.app.ui.screens.progress.ProgressHubRoute
 import com.fatiguelab.app.ui.screens.settings.AboutRoute
 import com.fatiguelab.app.ui.screens.settings.ExerciseAliasesRoute
 import com.fatiguelab.app.ui.screens.settings.SettingsRoute
+import com.fatiguelab.app.ui.screens.strengthprogress.StrengthProgressRoute
+import com.fatiguelab.app.ui.screens.strengthstandards.StrengthStandardsRoute
 import com.fatiguelab.app.ui.screens.trainingload.TrainingLoadRoute
+import com.fatiguelab.app.ui.screens.volumefrequency.VolumeFrequencyRoute
 import com.fatiguelab.app.ui.screens.workouts.WorkoutsRoute
 import com.fatiguelab.app.ui.theme.DeepSlateSurface
 import com.fatiguelab.app.ui.theme.IceWhite
@@ -244,24 +248,22 @@ fun FatigueLabScaffold(
                     StagePlaceholderScreen(screen = FatigueLabScreen.RACES)
                 }
                 composable(FatigueLabScreen.PERIOD_COMPARE.route) { PeriodCompareRoute() }
-                composable(FatigueLabScreen.VOLUME_FREQUENCY.route) {
-                    StagePlaceholderScreen(screen = FatigueLabScreen.VOLUME_FREQUENCY)
-                }
+                composable(FatigueLabScreen.VOLUME_FREQUENCY.route) { VolumeFrequencyRoute() }
                 composable(FatigueLabScreen.MUSCLE_MAP.route) { MuscleMapRoute() }
-                composable(FatigueLabScreen.PERSONAL_RECORDS.route) {
-                    StagePlaceholderScreen(screen = FatigueLabScreen.PERSONAL_RECORDS)
-                }
-                composable(FatigueLabScreen.STRENGTH_PROGRESS.route) {
-                    StagePlaceholderScreen(screen = FatigueLabScreen.STRENGTH_PROGRESS)
-                }
+                composable(FatigueLabScreen.PERSONAL_RECORDS.route) { PersonalRecordsRoute() }
+                composable(FatigueLabScreen.STRENGTH_PROGRESS.route) { StrengthProgressRoute() }
                 composable(FatigueLabScreen.STRENGTH_STANDARDS.route) {
-                    StagePlaceholderScreen(screen = FatigueLabScreen.STRENGTH_STANDARDS)
+                    StrengthStandardsRoute(
+                        onOpenSettings = {
+                            navigateToScreen(navController, FatigueLabScreen.SETTINGS)
+                        },
+                    )
                 }
                 composable(FatigueLabScreen.HIIT.route) {
                     StagePlaceholderScreen(screen = FatigueLabScreen.HIIT)
                 }
                 composable(FatigueLabScreen.PROGRESS.route) {
-                    ProgressScreen(
+                    ProgressHubRoute(
                         onOpenScreen = { screen -> navigateToScreen(navController, screen) },
                     )
                 }
@@ -379,7 +381,7 @@ private fun DrawerNavigationRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                if (screen.stage != null && !selected) {
+                if (screen.isPlaceholder && screen.stage != null && !selected) {
                     Text(
                         text = "A${screen.stage.stageNumber}",
                         style = MaterialTheme.typography.labelSmall,
