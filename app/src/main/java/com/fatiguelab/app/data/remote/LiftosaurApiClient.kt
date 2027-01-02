@@ -181,6 +181,9 @@ class LiftosaurApiClient(
         if (key.isEmpty()) {
             return ApiResult.Unauthorized(401, "Liftosaur API anahtarı girilmemiş.")
         }
+        if (!key.startsWith(API_KEY_PREFIX)) {
+            return ApiResult.Unauthorized(401, "Liftosaur API anahtarı '$API_KEY_PREFIX' ile başlamalıdır.")
+        }
 
         val response: HttpResponse = try {
             httpClient.get(resolveUrl(path)) {
@@ -274,7 +277,8 @@ class LiftosaurApiClient(
         const val DEFAULT_BASE_URL = "https://www.liftosaur.com/api/v1"
         const val CURRENT_PROGRAM_ID = "current"
         const val USER_AGENT = "FatigueLab-Android/0.1.0"
-        const val DEFAULT_HISTORY_PAGE_SIZE = 50
+        const val API_KEY_PREFIX = "lftsk_"
+        const val DEFAULT_HISTORY_PAGE_SIZE = 200
         const val MAX_HISTORY_PAGE_SIZE = 200
         const val DEFAULT_MAX_HISTORY_PAGES = 50
         const val MAX_SAFE_HISTORY_PAGES = 200

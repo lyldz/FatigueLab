@@ -198,8 +198,10 @@ class LiftosaurHistoryParser {
     /**
      * Bir set ifadesini ayrıştırır. Liftoscript'te `3x5 185lb` → 3 set × 5 tekrar
      * anlamına gelir; bu yüzden ilk sayı set adedi, ikinci sayı tekrardır.
-     * Set aralığı `3x5-8` ise üst tekrar (8) alınır; tek taraflı `1x5|3` için
-     * ilk taraf (5) kullanılır. Aynı ifadeden [count] adet set üretilir.
+     * Set aralığı `3x5-8` ise üst tekrar (8) alınır. Tek taraflı
+     * `1x5|3` (completedReps|completedRepsLeft) için iki taraf toplanır (8).
+     * Aynı ifadeden [count] adet set üretilir. Tamamlanan set bölümü `target:`
+     * planlanan değerlerinin önündedir; hedef bölümü çalışma seti sayılmaz.
      */
     private fun parseSetToken(token: String, isWarmup: Boolean, startOrder: Int): List<WorkoutHistorySet> {
         if (token.isBlank()) return emptyList()
@@ -212,9 +214,15 @@ class LiftosaurHistoryParser {
         val timerMatch = TIMER_REGEX.find(labelStripped)
 
         val count = repsMatch?.groupValues?.getOrNull(1)?.toIntOrNull()?.coerceIn(1, MAX_SET_COUNT) ?: 1
-        val repsText = repsMatch?.groupValues?.getOrNull(3)?.takeIf { it.isNotEmpty() }
+        val repsText = repsMatch?.groupValues?.getOrNull(4)?.takeIf { it.isNotEmpty() }
             ?: repsMatch?.groupValues?.getOrNull(2)
-        val reps = repsText?.toIntOrNull()
+        val unilateralOtherSide = repsMatch?.groupValues?.getOrNull(3)?.toIntOrNull()
+        val baseReps = repsText?.toIntOrNull()
+        val reps = if (baseReps != null && unilateralOtherSide != null) {
+            baseReps + unilateralOtherSide
+        } else {
+            baseReps
+        }
         val weightRaw = weightMatch?.value?.trim()
         val weightKg = weightRaw?.let { WeightMath.parseWeightToKg(it) } ?: 0.0
         val rpe = rpeMatch?.groupValues?.get(1)?.toDoubleOrNull()?.takeIf { it > 0.0 }
@@ -294,7 +302,7 @@ class LiftosaurHistoryParser {
         private val EXERCISES_OPEN_REGEX = Regex("""(?i)\bexercises\s*:\s*\{""")
         private val META_KEY_REGEX = Regex("""^[A-Za-z_][A-Za-z0-9_]*$""")
         private val PROPERTY_SECTION_REGEX = Regex("""^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*)$""")
-        private val REPS_REGEX = Regex("""(?i)(\d+)\s*x\s*(\d+)(?:\s*-\s*(\d+))?(?!\d)(?!\s*s\b)""")
+        private val REPS_REGEX = Regex("""(?i)(\d+)\s*x\s*(\d+)(?:\s*\|\s*(\d+))?(?:\s*-\s*(\d+))?(?!\d)(?!\s*s\b)""")
         private val WEIGHT_REGEX = Regex("""(?i)([+-]?\d+(?:\.\d+)?)\s*(?:lb|kg)\+?""")
         private val RPE_REGEX = Regex("""@\s*(\d+(?:\.\d+)?)""")
         private val TIMER_REGEX = Regex("""(?i)\b\d+\s*s\b""")

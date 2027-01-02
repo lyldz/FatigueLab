@@ -272,6 +272,7 @@ class ExerciseMapper(
         /** Liftosaur kas adını openGym katalog kaslarına genişletir. */
         private fun expandLiftosaurMuscle(raw: String): List<String> {
             val key = basicMuscleKey(raw)
+            LIFTOSAUR_MUSCLE_TO_CATALOG[key]?.let { return it }
             return when (key) {
                 "shoulders", "shoulder", "delts", "delt" ->
                     listOf("front delts", "side delts", "rear delts")
@@ -286,5 +287,51 @@ class ExerciseMapper(
                 else -> listOf(normalizeCatalogMuscle(key)).filter { it.isNotEmpty() }
             }
         }
+
+        /**
+         * Liftosaur `availableMuscles` anatomik adları → openGym katalog kasları.
+         * Özel egzersiz `muscleMultipliers` bu adlarla gelir.
+         */
+        private val LIFTOSAUR_MUSCLE_TO_CATALOG: Map<String, List<String>> = mapOf(
+            "adductor brevis" to listOf("adductors"),
+            "adductor longus" to listOf("adductors"),
+            "adductor magnus" to listOf("adductors"),
+            "biceps brachii" to listOf("biceps"),
+            "brachialis" to listOf("brachialis", "biceps"),
+            "brachioradialis" to listOf("forearms"),
+            "deltoid anterior" to listOf("front delts"),
+            "deltoid lateral" to listOf("side delts"),
+            "deltoid posterior" to listOf("rear delts"),
+            "erector spinae" to listOf("lower back", "spine"),
+            "gastrocnemius" to listOf("calves"),
+            "gluteus maximus" to listOf("glutes"),
+            "gluteus medius" to listOf("glutes", "abductors"),
+            "hamstrings" to listOf("hamstrings"),
+            "iliopsoas" to listOf("hip flexors"),
+            "infraspinatus" to listOf("rotator cuff"),
+            "latissimus dorsi" to listOf("lats"),
+            "levator scapulae" to listOf("levator scapulae", "neck"),
+            "obliques" to listOf("obliques"),
+            "pectineous" to listOf("adductors", "hip flexors"),
+            "pectoralis major clavicular head" to listOf("chest"),
+            "pectoralis major sternal head" to listOf("chest"),
+            "quadriceps" to listOf("quads"),
+            "rectus abdominis" to listOf("abdominals"),
+            "sartorius" to listOf("hip flexors", "quads"),
+            "serratus anterior" to listOf("serratus anterior"),
+            "soleus" to listOf("calves"),
+            "splenius" to listOf("neck"),
+            "sternocleidomastoid" to listOf("neck"),
+            "tensor fasciae latae" to listOf("abductors"),
+            "teres major" to listOf("lats"),
+            "teres minor" to listOf("rotator cuff"),
+            "tibialis anterior" to listOf("shins"),
+            "trapezius lower fibers" to listOf("traps"),
+            "trapezius middle fibers" to listOf("traps", "upper back"),
+            "trapezius upper fibers" to listOf("traps"),
+            "triceps brachii" to listOf("triceps"),
+            "wrist extensors" to listOf("wrists", "forearms"),
+            "wrist flexors" to listOf("wrists", "forearms"),
+        )
     }
 }

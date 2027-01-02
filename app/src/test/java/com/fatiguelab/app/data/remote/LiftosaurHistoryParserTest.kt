@@ -110,6 +110,41 @@ class LiftosaurHistoryParserTest {
         assertEquals(7.0, sets[2].rpe!!, 0.0001)
         assertEquals(8, sets[2].reps)
         assertEquals(90.0, sets[3].weightKg, 0.0001)
+        // `1x5|3` → completedReps 5 + completedRepsLeft 3
+        assertEquals(8, sets[3].reps)
+    }
+
+    @Test
+    fun completedSets_takePriorityOverTargetSection() {
+        val text = """
+            2026-03-01T10:00:00Z / exercises: {
+              Squat, Barbell / 3x4 190lb @9 / target: 3x5 185lb @8
+            }
+        """.trimIndent()
+
+        val sets = parser.parse("3", text).exercises.single().sets
+
+        assertEquals(3, sets.size)
+        assertTrue(sets.all { it.reps == 4 && it.rpe == 9.0 })
+        assertEquals(190.0 * WeightMath.LB_TO_KG, sets.first().weightKg, 0.02)
+    }
+
+    @Test
+    fun unilateralReps_sumBothSidesIncludingWarmup() {
+        val text = """
+            2026-03-01T10:00:00Z / exercises: {
+              Bulgarian Split Squat, Dumbbell / 3x8|7 20kg / warmup: 1x10|10 10kg
+            }
+        """.trimIndent()
+
+        val sets = parser.parse("4", text).exercises.single().sets
+        val working = sets.filter { !it.isWarmup }
+        val warmup = sets.filter { it.isWarmup }
+
+        assertEquals(3, working.size)
+        assertTrue(working.all { it.reps == 15 && it.weightKg == 20.0 })
+        assertEquals(1, warmup.size)
+        assertEquals(20, warmup.single().reps)
     }
 
     @Test

@@ -258,6 +258,17 @@ class LiftosaurApiClientTest {
     }
 
     @Test
+    fun apiKeyWithoutLftskPrefix_failsFastWithoutNetworkCall() = runTest {
+        val api = client { error("Ağ isteği yapılmamalı") }
+
+        val result = api.getCurrentProgram("sk_not_liftosaur")
+
+        assertTrue(result is ApiResult.Unauthorized)
+        assertTrue((result as ApiResult.Unauthorized).message.orEmpty().contains("lftsk_"))
+        assertTrue("Ağ isteği yapılmamalı", requests.isEmpty())
+    }
+
+    @Test
     fun historyPagination_followsNextCursorAndCollectsAllRecords() = runTest {
         val api = client { request ->
             val cursor = request.url.parameters["cursor"]
@@ -292,6 +303,45 @@ class LiftosaurApiClientTest {
         assertEquals("2", requests[0].url.parameters["limit"])
         assertNull(requests[0].url.parameters["cursor"])
         assertEquals("2", requests[1].url.parameters["cursor"])
+    }
+
+    @Test
+    fun historyPagination_deduplicatesRepeatedRecordIdsAcrossPages() = runTest {
+        val api = client { request ->
+            val cursor = request.url.parameters["cursor"]
+            when (cursor) {
+                null -> jsonResponse(
+                    """{"data":{"records":[{"id":1,"text":"first"},{"id":2,"text":"second"}],"hasMore":true,"nextCursor":"c2"}}""",
+                )
+
+                "c2" -> jsonResponse(
+                    """{"data":{"records":[{"id":2,"text":"second-again"},{"id":3,"text":"third"}],"hasMore":false}}""",
+                )
+
+                else -> error("Beklenmeyen cursor: $cursor")
+            }
+        }
+
+        val result = api.getAllHistory("lftsk_valid", pageSize = 2)
+
+        assertTrue(result is ApiResult.Success)
+        assertEquals(listOf("1", "2", "3"), (result as ApiResult.Success).data.map { it.id })
+        assertEquals("first", result.data[0].text)
+        assertEquals("second", result.data[1].text)
+    }
+
+    @Test
+    fun getAllHistory_defaultPageSizeIs200() = runTest {
+        val api = client {
+            jsonResponse("""{"data":{"records":[],"hasMore":false}}""")
+        }
+
+        val result = api.getAllHistory("lftsk_valid")
+
+        assertTrue(result is ApiResult.Success)
+        assertEquals("200", requests.single().url.parameters["limit"])
+        assertEquals("/api/v1/history", requests.single().url.encodedPath)
+        assertEquals("Bearer lftsk_valid", requests.single().headers[HttpHeaders.Authorization])
     }
 
     @Test

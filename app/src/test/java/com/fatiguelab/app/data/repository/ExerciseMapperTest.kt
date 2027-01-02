@@ -187,6 +187,21 @@ class ExerciseMapperTest {
     }
 
     @Test
+    fun muscleOverridesFallback_mapsLiftosaurAnatomicalMuscleNames() = runTest {
+        val result = mapper().map(
+            liftosaurName = "Özel Göğüs Hareketi",
+            muscleOverrides = mapOf(
+                "Pectoralis Major Sternal Head" to 1.0,
+                "Triceps Brachii" to 0.5,
+            ),
+        )
+
+        val mapped = result as ExerciseMappingResult.Mapped
+        assertEquals("0025", mapped.openGymId)
+        assertEquals(MappingSource.LIFTOSAUR_MUSCLE_OVERRIDE, mapped.source)
+    }
+
+    @Test
     fun muscleOverridesFallback_handlesShoulderAlias() = runTest {
         val result = mapper().map(
             liftosaurName = "Shoulder Something",
