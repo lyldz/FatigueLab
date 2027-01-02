@@ -36,6 +36,70 @@ marka adları ilgili sahiplerine aittir. Bu uygulama Liftosaur tarafından
 desteklenmemekte veya onaylanmamaktadır; herhangi bir Liftosaur kodu veya
 API anahtarı bu depoya dahil edilmemiştir.
 
+## Barbellistics (MIT)
+
+FatigueLab'in Aşama 3 analiz motorları ve gömülü kuvvet standartları tablosu
+[**marceauboul/barbellistics**](https://github.com/marceauboul/barbellistics)
+deposundan (sürüm `v0.2.18`, commit `207d3ef58843a791120e755c888c75f497dbdccf`)
+uyarlanmıştır.
+
+- **Kaynak:** https://github.com/marceauboul/barbellistics
+- **Sürüm:** `v0.2.18`
+- **Telif hakkı:** Copyright (c) 2026 Barbellistics contributors
+- **Lisans:** MIT License — https://opensource.org/licenses/MIT
+- **Uyarlanan kaynak dosyalar ve karşılıkları:**
+  - `js/local-effort.js` → `app/src/main/java/com/fatiguelab/app/domain/engine/EffortEngine.kt`
+    (Foster CR-10 oturum eforu, RPE/RIR düzeltmeli Epley e1RM, 12 tekrar sınırı,
+    RPE'siz setlerde ~2 RIR varsayımı, 180 günlük e1RM referans penceresi).
+  - `js/local-records.js` → `app/src/main/java/com/fatiguelab/app/domain/engine/PersonalRecordEngine.kt`
+    (ısınma/assisted/tamamlanmamış set eleme, `0.005 kg` yük toleransı,
+    eşitlikte ilk kaydı koruma, 52 haftalık değişim ve mini trend serisi).
+  - `supabase/migrations/008_strength_standards.sql` ve
+    `supabase/migrations/012_adjust_strength_standards.sql` →
+    `app/src/main/assets/strength_standards.json` (P25/P50/P75/P100 kuvvet
+    standartları + yaş katsayıları; 012 güncellemeleri birleştirilmiştir;
+    üretici: `scripts/build_strength_standards.py`) ve
+    `app/src/main/java/com/fatiguelab/app/domain/engine/StrengthStandardsEngine.kt`
+    (cinsiyet/yaş/vücut ağırlığı/e1RM seviye ve ilerleme hesabı; P100 yaş
+    katsayısından bağımsızdır).
+  - `app.js` içindeki MEV/MRV (`010_add_mev_mrv.sql` varsayılanları 10/20),
+    kas grubu frekansı, itiş/çekiş/bacak (PPL) dengesi, egzersiz→kas grubu
+    eşlemesi ve Period vs Period / trend hesapları →
+    `app/src/main/java/com/fatiguelab/app/domain/engine/MuscleGroups.kt`,
+    `VolumeAnalyticsEngine.kt` ve `FatigueEngine.kt` (yorgunluk modeli
+    FatigueLab'a özgüdür).
+- **Yapılan değişiklikler:** JavaScript mantığı Kotlin/JVM'ye saf domain
+  motorları olarak port edildi; Room `WorkoutSessionEntity`/`CompletedSetEntity`
+  verisi `TrainingDataMapper` ile beslenir; e1RM gerektiğinde set RPE'sine göre
+  düzeltilir; yorgunluk/toparlanma için hacim + RPE ağırlıklı üstel model
+  eklendi. Kuvvet standartları tabloları değiştirilmeden, yalnızca 008 ve 012
+  SQL dosyaları birleştirilerek JSON'a aktarıldı.
+- **MIT Lisans metni:**
+
+```
+MIT License
+
+Copyright (c) 2026 Barbellistics contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Diğer bileşenler
 
 Jetpack Compose, AndroidX (Room, DataStore, WorkManager, Lifecycle), Ktor,
