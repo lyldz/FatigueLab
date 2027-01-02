@@ -127,6 +127,8 @@ class OpenGymCatalogTest {
         val noticeText = notice.readText()
         assertTrue("NOTICE openGym atfı içermeli", noticeText.contains("openGym"))
         assertTrue("NOTICE AGPLv3 lisansı içermeli", noticeText.contains("AGPLv3"))
+        assertTrue("NOTICE parseLiftosaurJSON atfı içermeli", noticeText.contains("parseLiftosaurJSON"))
+        assertTrue("NOTICE LiftosaurJsonParser.kt atfı içermeli", noticeText.contains("LiftosaurJsonParser.kt"))
         assertFalse("NOTICE boş olmamalı", noticeText.isBlank())
     }
 

@@ -123,6 +123,12 @@ uyarlanmıştır.
     `app/src/main/java/com/fatiguelab/app/domain/engine/MuscleGroups.kt`,
     `VolumeAnalyticsEngine.kt` ve `FatigueEngine.kt` (yorgunluk modeli
     FatigueLab'a özgüdür).
+  - `app.js` içindeki `parseLiftosaurJSON` / `liftoSetsFromJSON` /
+    `liftoMuscleFromMeta` / `MUSCLE_TO_GROUP` →
+    `app/src/main/java/com/fatiguelab/app/data/importer/LiftosaurJsonParser.kt`
+    (çevrimdışı Liftosaur JSON yedeği: `history`/`records` ayrıştırma,
+    `settings.exercises[id]` özel egzersiz adı, `completed*` önceliği,
+    tek taraflı tekrar toplaması).
 - **Yapılan değişiklikler:** JavaScript mantığı Kotlin/JVM'ye saf domain
   motorları olarak port edildi; Room `WorkoutSessionEntity`/`CompletedSetEntity`
   verisi `TrainingDataMapper` ile beslenir; e1RM gerektiğinde set RPE'sine göre

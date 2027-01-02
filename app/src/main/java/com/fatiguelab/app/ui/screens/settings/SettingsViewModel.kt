@@ -75,6 +75,7 @@ class SettingsViewModel(
         LiftosaurImportResult.Failure("Liftosaur JSON içe aktarma yapılandırılmamış.")
     },
     private val afterImport: suspend (LiftosaurImportResult.Success) -> Unit = {},
+    private val notifyDataChanged: () -> Unit = {},
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -197,6 +198,7 @@ class SettingsViewModel(
                     }
                     runCatching { setProfile(validation.profile) }
                         .onSuccess {
+                            notifyDataChanged()
                             _uiState.update {
                                 it.copy(
                                     isBusy = false,
@@ -237,6 +239,7 @@ class SettingsViewModel(
                     runCatching {
                         setThresholds(validation.thresholds.mev, validation.thresholds.mrv)
                     }.onSuccess {
+                        notifyDataChanged()
                         _uiState.update {
                             it.copy(
                                 isBusy = false,
@@ -377,6 +380,7 @@ class SettingsViewModel(
         }
         viewModelScope.launch {
             runCatching { setModuleVisibility(next) }
+                .onSuccess { notifyDataChanged() }
                 .onFailure { error ->
                     _uiState.update {
                         it.copy(
@@ -498,6 +502,7 @@ class SettingsViewModel(
                                 periodic = true,
                             )
                         },
+                        notifyDataChanged = { container.notifyDataChanged() },
                     ) as T
                 }
             }

@@ -187,6 +187,8 @@ class ConditioningDomainTest {
         assertTrue(HiitFormValidator.validate(base.copy(durationMinutesText = "-5")) is HiitValidation.Invalid)
         assertTrue(HiitFormValidator.validate(base.copy(durationMinutesText = "abc")) is HiitValidation.Invalid)
         assertTrue(HiitFormValidator.validate(base.copy(durationMinutesText = "1441")) is HiitValidation.Invalid)
+        assertTrue(HiitFormValidator.validate(base.copy(durationMinutesText = "NaN")) is HiitValidation.Invalid)
+        assertTrue(HiitFormValidator.validate(base.copy(durationMinutesText = "Infinity")) is HiitValidation.Invalid)
         assertTrue(HiitFormValidator.validate(base.copy(roundsText = "0")) is HiitValidation.Invalid)
         assertTrue(HiitFormValidator.validate(base.copy(roundsText = "1000")) is HiitValidation.Invalid)
         assertTrue(HiitFormValidator.validate(base.copy(roundsText = "1.5")) is HiitValidation.Invalid)

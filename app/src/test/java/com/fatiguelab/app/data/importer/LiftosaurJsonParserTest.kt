@@ -100,6 +100,39 @@ class LiftosaurJsonParserTest {
         assertEquals(70.0, second.weightKg, 1e-6)
         assertEquals(8.0, second.rpe!!, 1e-6)
 
+        val withTargets = parsed(
+            """
+            {
+              "history": [
+                {
+                  "date": "2026-05-01T10:00:00Z",
+                  "entries": [
+                    {
+                      "exercise": { "id": "squat", "name": "Squat" },
+                      "sets": [
+                        {
+                          "reps": 5,
+                          "targetReps": 99,
+                          "completedReps": 3,
+                          "weight": { "value": 80, "unit": "kg" },
+                          "targetWeight": { "value": 200, "unit": "kg" },
+                          "completedWeight": { "value": 100, "unit": "kg" },
+                          "rpe": 7,
+                          "targetRpe": 4,
+                          "completedRpe": 9
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+            """.trimIndent(),
+        ).single().exercises.single().sets.single()
+        assertEquals(3, withTargets.reps)
+        assertEquals(100.0, withTargets.weightKg, 1e-6)
+        assertEquals(9.0, withTargets.rpe!!, 1e-6)
+
         // Unilateral: completedReps + completedRepsLeft
         assertEquals(12, exercise.sets[2].reps)
         assertEquals(4, exercise.sets[3].reps)

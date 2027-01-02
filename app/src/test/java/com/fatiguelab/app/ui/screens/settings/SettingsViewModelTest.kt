@@ -39,6 +39,7 @@ class SettingsViewModelTest {
         var demoCalls = 0
         var syncCalls = 0
         var scheduleCalls = 0
+        var notifyCalls = 0
         var failLoad = false
 
         fun loadState(): SettingsLoadState {
@@ -93,6 +94,7 @@ class SettingsViewModelTest {
             backend.syncError
         },
         scheduleWork = { backend.scheduleCalls++ },
+        notifyDataChanged = { backend.notifyCalls++ },
     )
 
     @Before
@@ -236,6 +238,7 @@ class SettingsViewModelTest {
         assertEquals("35", state.profileAge)
         assertEquals("82,5", state.profileWeightKg)
         assertEquals(0, backend.scheduleCalls)
+        assertEquals(1, backend.notifyCalls)
     }
 
     @Test
@@ -268,6 +271,7 @@ class SettingsViewModelTest {
         assertEquals("12", state.mevText)
         assertEquals("24", state.mrvText)
         assertNotNull(state.statusMessage)
+        assertEquals(1, backend.notifyCalls)
 
         vm.resetThresholds()
         state = vm.uiState.value
@@ -297,6 +301,7 @@ class SettingsViewModelTest {
             backend.savedVisibilities.last(),
         )
         assertEquals(ModuleVisibility.SHOW, vm.uiState.value.preferences.hiitVisibility)
+        assertEquals(2, backend.notifyCalls)
         assertEquals(0, backend.scheduleCalls)
     }
 
