@@ -21,4 +21,26 @@
     <!-- Aşama 1 yer tutucu metinleri -->
     <string name="stage_badge">AŞAMA 1 • TEMEL ALTYAPI</string>
     <string name="stage_placeholder_note">Bu ekranın içeriği sonraki aşamalarda etkinleştirilecek.</string>
+
+    <!-- Aşama 4 — Kas Haritası -->
+    <string name="muscle_map_subtitle">Bölgeye dokunun; yorgunluk, toparlanma ve haftalık set durumunu inceleyin.</string>
+    <string name="muscle_map_gender_label">Cinsiyet</string>
+    <string name="muscle_map_gender_male">Erkek</string>
+    <string name="muscle_map_gender_female">Kadın</string>
+    <string name="muscle_map_side_label">Görünüm</string>
+    <string name="muscle_map_side_front">Ön</string>
+    <string name="muscle_map_side_back">Arka</string>
+    <string name="muscle_map_color_mode_label">Renk modu</string>
+    <string name="muscle_map_mode_fatigue">Yorgunluk</string>
+    <string name="muscle_map_mode_volume">Hacim / Set</string>
+    <string name="muscle_map_accessible_list_title">Görünümdeki kaslar</string>
+    <string name="muscle_map_empty_title">Henüz antrenman verisi yok</string>
+    <string name="muscle_map_empty_message">Kas haritası yorgunluk ve haftalık set verisini göstermek için antrenman kaydına ihtiyaç duyar. Demo verisi yükleyebilir veya Ayarlar\'dan Liftosaur hesabınızı bağlayabilirsiniz.</string>
+    <string name="muscle_map_load_demo">Demo Verisi Yükle</string>
+    <string name="muscle_map_loading">Kas haritası yükleniyor…</string>
+    <string name="muscle_map_retry">Tekrar dene</string>
+    <string name="muscle_map_select_prompt_title">Bir kas seçin</string>
+    <string name="muscle_map_select_prompt_message">Haritadaki bir bölgeye dokunarak veya yukarıdaki listeden kas seçerek detayları görün.</string>
+    <string name="muscle_map_detail_exercises_title">Bu kası çalıştıran egzersizler</string>
+    <string name="muscle_map_detail_no_exercises">Bu kas için kayıtlı egzersiz bulunamadı.</string>
 </resources>

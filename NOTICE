@@ -36,6 +36,54 @@ marka adları ilgili sahiplerine aittir. Bu uygulama Liftosaur tarafından
 desteklenmemekte veya onaylanmamaktadır; herhangi bir Liftosaur kodu veya
 API anahtarı bu depoya dahil edilmemiştir.
 
+## Jsplice/MuscleMap (MIT) — Kas Haritası Vektörleri
+
+FatigueLab'in Aşama 4 kas haritası ekranındaki erkek/kadın ve ön/arka vücut
+vektörleri (`app/src/main/assets/muscle_map_paths.json`)
+[**Jsplice/MuscleMap**](https://github.com/Jsplice/MuscleMap) deposundan
+uyarlanmıştır; veri `marceauboul/barbellistics` sürüm `v0.2.18`
+`js/local-muscle-illustrations.js` dosyası üzerinden alınmıştır.
+
+- **Kaynak:** https://github.com/Jsplice/MuscleMap
+- **Kaynak revizyonu:** `170cfacda79376dd59ac0cf2f7dfab8ff9f4443a`
+- **Uyarlama kaynağı:** https://github.com/marceauboul/barbellistics
+  (`v0.2.18`, `js/local-muscle-illustrations.js`)
+- **Telif hakkı:** Copyright (c) 2026 Jsplice / MuscleMap contributors
+- **Lisans:** MIT License — https://opensource.org/licenses/MIT
+- **Türetilen dosya:** `app/src/main/assets/muscle_map_paths.json`
+  (üretici: `scripts/build_muscle_map_assets.py`)
+- **Yapılan değişiklikler:** `male-front`, `male-back`, `female-front`,
+  `female-back` görünümlerinin `outline` ve `muscles` SVG path verileri
+  değiştirilmeden kompakt bir JSON şemasına aktarıldı; her görünüm için
+  sınırlardan `viewBox` hesaplandı; kas kimlikleri FatigueLab'in anatomik kas
+  modeline (`MuscleRegion`) eşlendi. Compose `Canvas` çizimi ve path tabanlı
+  dokunma seçimi FatigueLab tarafından yazılmıştır.
+- **MIT Lisans metni:**
+
+```
+MIT License
+
+Copyright (c) 2026 Jsplice / MuscleMap contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Barbellistics (MIT)
 
 FatigueLab'in Aşama 3 analiz motorları ve gömülü kuvvet standartları tablosu
@@ -62,6 +110,9 @@ uyarlanmıştır.
     `app/src/main/java/com/fatiguelab/app/domain/engine/StrengthStandardsEngine.kt`
     (cinsiyet/yaş/vücut ağırlığı/e1RM seviye ve ilerleme hesabı; P100 yaş
     katsayısından bağımsızdır).
+  - `js/local-muscle-illustrations.js` → `app/src/main/assets/muscle_map_paths.json`
+    (Jsplice/MuscleMap vektör yolları; yukarıdaki Jsplice/MuscleMap MIT
+    bildirimi geçerlidir; üretici: `scripts/build_muscle_map_assets.py`).
   - `app.js` içindeki MEV/MRV (`010_add_mev_mrv.sql` varsayılanları 10/20),
     kas grubu frekansı, itiş/çekiş/bacak (PPL) dengesi, egzersiz→kas grubu
     eşlemesi ve Period vs Period / trend hesapları →

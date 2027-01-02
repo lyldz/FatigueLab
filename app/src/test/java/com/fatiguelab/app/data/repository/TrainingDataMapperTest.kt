@@ -92,6 +92,7 @@ class TrainingDataMapperTest {
         assertEquals(MuscleGroups.CHEST, bench.muscleGroup)
         assertEquals(listOf(MuscleGroups.ARMS, MuscleGroups.SHOULDERS), bench.secondaryMuscleGroups)
         assertNull(bench.exerciseType)
+        assertEquals("0025", bench.openGymId)
 
         val assisted = mapped.sets[1]
         assertEquals("Assisted Pull-Up", assisted.exerciseName)
@@ -99,6 +100,7 @@ class TrainingDataMapperTest {
         assertNull(assisted.rpe)
         assertEquals("Zaman damgası yoksa oturum tarihine düşer", 10_000L, assisted.timestampEpochMillis)
         assertEquals(MuscleGroups.BACK, assisted.muscleGroup) // isim tahmini: Pull-Up -> Back
+        assertEquals("9999", assisted.openGymId)
         assertEquals(1, assisted.setOrder)
     }
 

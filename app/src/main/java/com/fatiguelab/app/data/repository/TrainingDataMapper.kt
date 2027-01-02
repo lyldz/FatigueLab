@@ -42,6 +42,7 @@ class TrainingDataMapper(
                 muscleGroup = assignment.primary,
                 secondaryMuscleGroups = assignment.secondary,
                 exerciseType = null,
+                openGymId = set.openGymId,
             )
         },
         sessionRpe = null,
