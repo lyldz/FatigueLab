@@ -34,6 +34,7 @@ class OnboardingViewModel(
     private val activateApiKey: suspend (apiKey: String) -> Unit,
     private val activateDemoMode: suspend () -> Unit,
     private val scheduleWork: suspend () -> Unit = {},
+    private val syncAfterApiConnect: suspend () -> String? = { null },
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(OnboardingUiState())
     val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
@@ -54,6 +55,9 @@ class OnboardingViewModel(
             _uiState.update { it.copy(isSubmitting = true, apiKeyError = null, errorMessage = null) }
             runCatching {
                 activateApiKey(key)
+                // Anahtar kaydı sonrası ilk senkron; ağ hatası onboarding'i
+                // kilitlemez, kullanıcı Genel Bakış'tan yenileyebilir.
+                runCatching { syncAfterApiConnect() }
                 scheduleWork()
             }.onSuccess {
                 _uiState.update { it.copy(isSubmitting = false, apiKey = "", completed = true) }
@@ -101,7 +105,6 @@ class OnboardingViewModel(
                         activateApiKey = { apiKey ->
                             container.tokenStore.saveToken(apiKey)
                             container.appPreferencesStore.setDemoModeEnabled(false)
-                            container.appPreferencesStore.setOnboardingCompleted(true)
                         },
                         activateDemoMode = {
                             val result = container.mockRepository.seedDemoData()
@@ -116,6 +119,19 @@ class OnboardingViewModel(
                                 appPreferencesStore = container.appPreferencesStore,
                                 periodic = true,
                             )
+                        },
+                        syncAfterApiConnect = {
+                            val syncError = runCatching {
+                                when (val result = container.currentRepository().sync()) {
+                                    is SyncResult.Success -> null
+                                    is SyncResult.Failure -> result.message
+                                }
+                            }.getOrElse { error -> error.message }
+                            // Onboarding kapısı tercihlere bağlıdır; senkron denemesinden
+                            // sonra tamamlanır ki Genel Bakış boş Room ile açılmasın.
+                            // Ağ hatası kurulumu kilitlemez.
+                            container.appPreferencesStore.setOnboardingCompleted(true)
+                            syncError
                         },
                     ) as T
                 }

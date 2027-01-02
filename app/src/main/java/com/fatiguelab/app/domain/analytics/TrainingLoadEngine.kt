@@ -126,7 +126,9 @@ class TrainingLoadEngine(
             val dayIndex = OverviewEngine.utcDayIndex(effort.dateEpochMillis)
             totalLoad += load
             totalMinutes += minutes
-            intensitySum += effort.intensityCr10
+            if (effort.intensityCr10.isFinite()) {
+                intensitySum += effort.intensityCr10
+            }
             sessionItems.add(
                 SessionLoadItem(
                     sessionId = effort.sessionId,
@@ -142,7 +144,9 @@ class TrainingLoadEngine(
                 day.load += load
                 day.minutes += minutes
                 day.sessionCount += 1
-                day.intensitySum += effort.intensityCr10
+                if (effort.intensityCr10.isFinite()) {
+                    day.intensitySum += effort.intensityCr10
+                }
             }
             val weekIndex = ((dayIndex - startDayIndex) / bucketDays).toInt()
             if (weekIndex in weeklyBucketByIndex.indices) {

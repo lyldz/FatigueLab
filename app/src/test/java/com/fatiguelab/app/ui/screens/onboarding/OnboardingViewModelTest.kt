@@ -23,9 +23,11 @@ class OnboardingViewModelTest {
     private var connectCalls = 0
     private var demoCalls = 0
     private var scheduleCalls = 0
+    private var syncCalls = 0
     private var lastKey: String? = null
     private var connectError: Throwable? = null
     private var demoError: Throwable? = null
+    private var syncError: String? = null
 
     private fun viewModel() = OnboardingViewModel(
         activateApiKey = { key ->
@@ -38,6 +40,10 @@ class OnboardingViewModelTest {
             demoError?.let { throw it }
         },
         scheduleWork = { scheduleCalls++ },
+        syncAfterApiConnect = {
+            syncCalls++
+            syncError
+        },
     )
 
     @Before
@@ -46,9 +52,11 @@ class OnboardingViewModelTest {
         connectCalls = 0
         demoCalls = 0
         scheduleCalls = 0
+        syncCalls = 0
         lastKey = null
         connectError = null
         demoError = null
+        syncError = null
     }
 
     @After
@@ -71,6 +79,7 @@ class OnboardingViewModelTest {
         assertFalse(state.completed)
         assertEquals(0, connectCalls)
         assertEquals(0, scheduleCalls)
+        assertEquals(0, syncCalls)
 
         vm.onApiKeyChange("lftsk_valid_key_123")
         assertNull(vm.uiState.value.apiKeyError)
@@ -86,6 +95,7 @@ class OnboardingViewModelTest {
         val state = vm.uiState.value
         assertEquals(1, connectCalls)
         assertEquals("lftsk_live_key_123", lastKey)
+        assertEquals(1, syncCalls)
         assertEquals(1, scheduleCalls)
         assertTrue(state.completed)
         assertFalse(state.isSubmitting)
@@ -105,6 +115,7 @@ class OnboardingViewModelTest {
         val state = vm.uiState.value
         assertEquals(1, connectCalls)
         assertEquals(0, scheduleCalls)
+        assertEquals(0, syncCalls)
         assertFalse(state.completed)
         assertFalse(state.isSubmitting)
         assertEquals("şifreleme hatası", state.errorMessage)
@@ -136,5 +147,23 @@ class OnboardingViewModelTest {
         assertEquals(0, scheduleCalls)
         assertFalse(state.completed)
         assertEquals("demo verisi yüklenemedi", state.errorMessage)
+        assertEquals(0, syncCalls)
+    }
+
+    @Test
+    fun connectWithApiKey_syncFailureStillCompletesOnboarding() = runTest(dispatcher) {
+        syncError = "Ağ bağlantısı yok"
+        val vm = viewModel()
+        vm.onApiKeyChange("lftsk_live_key_123")
+        vm.connectWithApiKey()
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertEquals(1, connectCalls)
+        assertEquals(1, syncCalls)
+        assertEquals(1, scheduleCalls)
+        assertTrue(state.completed)
+        assertFalse(state.isSubmitting)
+        assertEquals("", state.apiKey)
     }
 }

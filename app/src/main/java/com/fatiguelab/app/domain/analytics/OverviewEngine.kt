@@ -80,7 +80,8 @@ data class OverviewSummary(
  * - Efor: [EffortEngine] ile oturum başına 0..100 skor ve Foster yükü.
  * - Çubuklar: 7 gün → 7 günlük çubuk; 28 gün → 4 haftalık; 84 gün → 12
  *   haftalık kova. Tüm kova toplamları pencere toplamına eşittir.
- * - Takvim şeridi: son 14 gün (bugün dahil).
+ * - Takvim şeridi: son 14 gün (bugün dahil). Seçili pencere 7 gün olsa bile
+ *   şerit 14 günü kapsar.
  * - En yorgun kaslar: [FatigueEngine] anlık görüntüsü, yorgunluk yüzdesine
  *   göre azalan sırada ilk [MAX_FATIGUED_MUSCLES].
  */
@@ -149,10 +150,24 @@ class OverviewEngine(
             setsCountByDay = setsCountByDay,
             sessionsByDay = sessionsByDay,
         )
+        // Takvim şeridi her zaman son 14 gündür; 7 günlük pencere seçilse bile
+        // 8–14 gün önceki antrenmanlar şeritte görünür kalmalıdır.
+        val calendarStartDay = endDayIndex - CALENDAR_DAYS + 1L
+        val calendarSessionsByDay = HashMap<Long, Int>()
+        val calendarSetsByDay = HashMap<Long, Int>()
+        for (session in sessions) {
+            val day = utcDayIndex(session.dateEpochMillis)
+            if (day < calendarStartDay || day > endDayIndex) continue
+            calendarSessionsByDay[day] = (calendarSessionsByDay[day] ?: 0) + 1
+            for (set in session.sets) {
+                if (!set.isCompleted || set.isWarmup) continue
+                calendarSetsByDay[day] = (calendarSetsByDay[day] ?: 0) + 1
+            }
+        }
         val calendarStrip = buildCalendarStrip(
             endDayIndex = endDayIndex,
-            sessionCountByDay = sessionsByDay,
-            setsCountByDay = setsCountByDay,
+            sessionCountByDay = calendarSessionsByDay,
+            setsCountByDay = calendarSetsByDay,
         )
         val fatigue = fatigueEngine.computeSnapshot(
             sessions = sessions,

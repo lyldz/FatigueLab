@@ -175,6 +175,14 @@ class OverviewEngineTest {
         assertEquals(1, strip[strip.lastIndex - 3].workingSets)
         assertFalse(strip[strip.lastIndex - 1].active)
         assertEquals(summary.activeDays, strip.takeLast(7).count { it.active })
+        // 7 günlük pencerede 10 gün önceki oturum toplamlara girmez ama 14 günlük
+        // takvim şeridinde aktif gün olarak kalmalıdır.
+        assertTrue(
+            "14 günlük takvim, seçili pencereden bağımsız olmalı",
+            strip[strip.lastIndex - 10].active,
+        )
+        assertEquals(1, strip[strip.lastIndex - 10].workingSets)
+        assertEquals("7 günlük pencere 10 gün önceki hacmi toplamaz", 1500.0, summary.totalVolumeKg, 1e-9)
     }
 
     @Test

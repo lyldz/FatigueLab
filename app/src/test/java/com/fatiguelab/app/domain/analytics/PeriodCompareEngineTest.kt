@@ -141,4 +141,20 @@ class PeriodCompareEngineTest {
         assertEquals(1, olderVsRecent.current.sessionCount)
         assertEquals(1, olderVsRecent.previous.sessionCount)
     }
+
+    @Test
+    fun compareQuick_emptyHistory_returnsZeroDeltasWithoutNaN() {
+        val comparison = engine.compareQuick(emptyList(), now, days = 28)
+        assertEquals(0, comparison.current.sessionCount)
+        assertEquals(0, comparison.previous.sessionCount)
+        assertEquals(0.0, comparison.volume.delta, 1e-9)
+        assertEquals(0.0, comparison.volume.percent, 1e-9)
+        assertEquals(0.0, comparison.sets.percent, 1e-9)
+        assertEquals(0.0, comparison.effort.percent, 1e-9)
+        assertEquals(0.0, comparison.activeDays.percent, 1e-9)
+        assertEquals(0.0, comparison.reps.percent, 1e-9)
+        assertEquals(0.0, comparison.effortLoad.percent, 1e-9)
+        assertTrue(comparison.volume.percent.isFinite())
+        assertTrue(comparison.effort.percent.isFinite())
+    }
 }

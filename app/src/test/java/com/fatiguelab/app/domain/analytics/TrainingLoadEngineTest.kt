@@ -103,4 +103,37 @@ class TrainingLoadEngineTest {
         assertEquals(28, summary.daily.size)
         assertTrue(summary.daily.all { it.load == 0 && it.averageIntensityCr10 == null })
     }
+
+    @Test
+    fun nanAndZeroLoads_doNotProduceNaNOrCrash() {
+        val corrupt = listOf(
+            TrainingSessionInput(
+                sessionId = 1L,
+                dateEpochMillis = atDay(0L),
+                sets = listOf(
+                    TrainingSetInput(
+                        exerciseName = "Bench Press",
+                        weightKg = Double.NaN,
+                        reps = 5,
+                        rpe = Double.NaN,
+                    ),
+                    TrainingSetInput(
+                        exerciseName = "Squat",
+                        weightKg = 0.0,
+                        reps = 0,
+                        rpe = 0.0,
+                    ),
+                ),
+            ),
+        )
+        val summary = engine.build(corrupt, now, TrainingLoadWindow.DAYS_7)
+        assertFalse(summary.totalLoad < 0)
+        assertTrue(summary.totalMinutes.isFinite())
+        assertTrue(summary.averageDailyLoad.isFinite())
+        assertTrue(summary.averageWeeklyLoad.isFinite())
+        summary.averageIntensityCr10?.let { assertTrue(it.isFinite()) }
+        summary.averageLoadPerSession?.let { assertTrue(it.isFinite()) }
+        assertTrue(summary.daily.all { it.load >= 0 && (it.averageIntensityCr10 == null || it.averageIntensityCr10.isFinite()) })
+        assertTrue(summary.weekly.all { it.load >= 0 && it.minutes.isFinite() })
+    }
 }
