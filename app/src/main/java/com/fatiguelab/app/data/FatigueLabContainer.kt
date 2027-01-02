@@ -3,6 +3,7 @@ package com.fatiguelab.app.data
 import android.content.Context
 import com.fatiguelab.app.data.aliases.ExerciseAliasStore
 import com.fatiguelab.app.data.cache.FatigueSnapshotCache
+import com.fatiguelab.app.data.cache.FatigueSnapshotPublisher
 import com.fatiguelab.app.data.local.CatalogSeeder
 import com.fatiguelab.app.data.local.CompletedSetEntity
 import com.fatiguelab.app.data.local.FatigueLabDatabase
@@ -27,6 +28,8 @@ import com.fatiguelab.app.domain.engine.TrainingSessionInput
 import com.fatiguelab.app.domain.aliases.ExerciseAliases
 import com.fatiguelab.app.domain.model.Exercise
 import com.fatiguelab.app.domain.navigation.ModuleRecordFlags
+import com.fatiguelab.app.widget.WidgetFatigueSnapshotPublisher
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -92,6 +95,9 @@ class FatigueLabContainer private constructor(context: Context) {
 
     val fatigueSnapshotCache: FatigueSnapshotCache =
         SecurityFactory.createFatigueSnapshotCache(appContext)
+
+    val widgetSnapshotPublisher: FatigueSnapshotPublisher =
+        WidgetFatigueSnapshotPublisher(appContext)
 
     val exerciseAliasStore: ExerciseAliasStore =
         SecurityFactory.createExerciseAliasStore(appContext)
@@ -201,6 +207,13 @@ class FatigueLabContainer private constructor(context: Context) {
             recoverySpeedMultiplier = preferences.recoverySpeedMultiplier,
         )
         fatigueSnapshotCache.save(snapshot, nowEpochMillis)
+        try {
+            widgetSnapshotPublisher.publish(snapshot, nowEpochMillis)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (_: Throwable) {
+            // Widget güncellemesi ana veri/yorgunluk akışını düşürmemeli.
+        }
     }
 
     private fun readAsset(name: String): String =

@@ -210,6 +210,8 @@ class MuscleMapViewModel(
                             if (result is SyncResult.Failure) {
                                 throw IllegalStateException(result.message)
                             }
+                            runCatching { container.refreshFatigueSnapshotLocally() }
+                            container.notifyDataChanged()
                         },
                         clock = System::currentTimeMillis,
                         dataRevisionFlow = container.dataRevision,

@@ -1,11 +1,11 @@
 # FatigueLab — R8 / ProGuard kuralları
 #
-# Aşama 2 notu: Veri, güvenlik ve REST API katmanı eklendi. Aşağıdaki kurallar
-# şimdilik Room, kotlinx.serialization, Ktor/OkHttp ve DataStore için güvenli
-# bir taban sağlar. Ayrıntılı R8 küçültme/optimizasyon doğrulaması ve release
-# build testleri Aşama 6'da tamamlanacaktır.
+# Aşama 8: Room, kotlinx.serialization, Ktor/OkHttp, WorkManager, Glance
+# widget'ı ve JSON varlık veri sınıfları için keep kuralları. Release
+# imzalama anahtarı/keystore bu depoda yer almaz; yalnızca küçültme ve lint
+# doğrulaması yapılır.
 
-# Kotlin metadata ve coroutines
+# Kotlin metadata, coroutines ve anotasyonlar
 -keepattributes Signature,InnerClasses,EnclosingMethod,*Annotation*
 -dontwarn kotlinx.coroutines.**
 
@@ -27,6 +27,7 @@
     public static <1> INSTANCE;
     kotlinx.serialization.KSerializer serializer(...);
 }
+-dontwarn kotlinx.serialization.**
 
 # Ktor Client / OkHttp
 -dontwarn io.ktor.**
@@ -36,19 +37,63 @@
 -dontwarn org.openjsse.**
 -dontwarn okhttp3.**
 -dontwarn okio.**
--dontwarn org.conscrypt.**
 -keepclassmembers class io.ktor.** { volatile <fields>; }
 -keep class io.ktor.client.engine.okhttp.** { *; }
 
-# Room: veritabanı, entity ve DAO sınıfları
+# Room: @Database, @Entity, @Dao ve migration sınıfları
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep @androidx.room.Database class * { *; }
+-keep @androidx.room.Entity class * { *; }
+-keep @androidx.room.Dao interface * { *; }
+-keep @androidx.room.Dao class * { *; }
+-keep class * extends androidx.room.migration.Migration { *; }
+-keepclassmembers class * extends androidx.room.RoomDatabase {
+    abstract ** getOpenHelper();
+    ** getOpenHelper();
+}
 -keep class com.fatiguelab.app.data.local.** { *; }
 -dontwarn androidx.room.paging.**
 
 # DataStore Preferences
 -dontwarn androidx.datastore.**
 
-# WorkManager
+# WorkManager: periyodik/tek seferlik yorgunluk senkronizasyon işçisi
 -keep class * extends androidx.work.ListenableWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
+-keep class com.fatiguelab.app.worker.FatigueSyncWorker { *; }
+-keep class com.fatiguelab.app.worker.** { *; }
+
+# Glance ana ekran widget'ı: receiver, widget ve action trampoline sınıfları
+-keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver { *; }
+-keep class * extends androidx.glance.appwidget.GlanceAppWidget { *; }
+-keep class com.fatiguelab.app.widget.FatigueWidget { *; }
+-keep class com.fatiguelab.app.widget.FatigueWidgetReceiver { *; }
+-keep class com.fatiguelab.app.widget.** { *; }
+-keep class androidx.glance.appwidget.action.** { *; }
+-dontwarn androidx.glance.**
+
+# JSON varlık / serileştirme DTO'ları:
+# - assets/opengym_exercises.json (OpenGymCatalogDto, OpenGymExerciseDto,
+#   OpenGymCatalogMetaDto)
+# - assets/exercise_map.json (ExerciseMapDto)
+# - assets/muscle_map_paths.json (MuscleMapPathsDto, MuscleViewAsset,
+#   MusclePathAsset, MuscleMapMeta)
+# - assets/strength_standards.json (StrengthStandardsAsset,
+#   StrengthStandardsMetaDto)
+# - data/remote/LiftosaurDtos.kt (Liftosaur REST API yanıt DTO'ları)
+# - data/importer/LiftosaurJsonParser.kt (ParsedLiftosaurSet/Exercise/Record)
+# - data/cache/FatigueSnapshotStore.kt (FatigueWidgetSnapshot DTO'ları)
+-keep class com.fatiguelab.app.data.local.OpenGymCatalogDto { *; }
+-keep class com.fatiguelab.app.data.local.OpenGymCatalogMetaDto { *; }
+-keep class com.fatiguelab.app.data.local.OpenGymExerciseDto { *; }
+-keep class com.fatiguelab.app.data.repository.ExerciseMapDto { *; }
+-keep class com.fatiguelab.app.domain.musclemap.MuscleMapPathsDto { *; }
+-keep class com.fatiguelab.app.domain.musclemap.MuscleMapMeta { *; }
+-keep class com.fatiguelab.app.domain.musclemap.MuscleViewAsset { *; }
+-keep class com.fatiguelab.app.domain.musclemap.MusclePathAsset { *; }
+-keep class com.fatiguelab.app.domain.engine.StrengthStandardsAsset { *; }
+-keep class com.fatiguelab.app.domain.engine.StrengthStandardsMetaDto { *; }
+-keep class com.fatiguelab.app.data.remote.** { *; }
+-keep class com.fatiguelab.app.data.importer.** { *; }
+-keep class com.fatiguelab.app.data.cache.** { *; }

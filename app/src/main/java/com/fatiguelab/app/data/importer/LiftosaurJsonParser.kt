@@ -364,12 +364,38 @@ object LiftosaurJsonParser {
         return LiftosaurHistoryParser.parseDateEpochMillis(content)
     }
 
-    /** Kaynak `liftoExerciseName`: bilinen ad yoksa camelCase id'yi başlığa çevirir. */
+    /**
+     * Kaynak `liftoExerciseName`: bilinen ad yoksa camelCase id'yi başlığa çevirir.
+     *
+     * Liftosaur'un yerleşik tekil-kelime kimlikleri (`squat`, `deadlift`, `dip`…)
+     * camelCase kuralına takılmadığı için yalnızca bu adlar için salt-okunur bir
+     * katalog eşlemesi kullanılır. API/JSON'daki açık `exercise.name` veya
+     * `settings.exercises[id].name` alanları her zaman bu eşlemeden önce gelir;
+     * dolayısıyla özgün İngilizce ad asla ezilmez.
+     */
     private fun liftoExerciseName(id: String): String {
-        if (id.isBlank()) return "Unknown"
-        if (CAMEL_CASE_REGEX.containsMatchIn(id)) return liftoTitleCase(id)
+        val trimmed = id.trim()
+        if (trimmed.isEmpty()) return "Unknown"
+        BUILT_IN_EXERCISE_NAMES[trimmed]?.let { return it }
+        if (CAMEL_CASE_REGEX.containsMatchIn(trimmed)) return liftoTitleCase(trimmed)
         return "Custom exercise"
     }
+
+    /** Sık kullanılan Liftosaur yerleşik tekil-kelime egzersiz kimlikleri. */
+    private val BUILT_IN_EXERCISE_NAMES: Map<String, String> = mapOf(
+        "squat" to "Squat",
+        "deadlift" to "Deadlift",
+        "dip" to "Dip",
+        "lunge" to "Lunge",
+        "plank" to "Plank",
+        "shrug" to "Shrug",
+        "crunch" to "Crunch",
+        "pullover" to "Pullover",
+        "burpee" to "Burpee",
+        "clean" to "Clean",
+        "snatch" to "Snatch",
+        "thruster" to "Thruster",
+    )
 
     private fun liftoTitleCase(raw: String): String {
         val spaced = raw

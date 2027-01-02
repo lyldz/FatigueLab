@@ -129,6 +129,13 @@ uyarlanmıştır.
     (çevrimdışı Liftosaur JSON yedeği: `history`/`records` ayrıştırma,
     `settings.exercises[id]` özel egzersiz adı, `completed*` önceliği,
     tek taraflı tekrar toplaması).
+  - Liftosaur API / geçmiş istemci kalıpları (`app.js` içindeki salt-okunur
+    veri çekme, sayfalama ve Liftoscript geçmiş/antrenman ayrıştırma
+    yaklaşımı) →
+    `app/src/main/java/com/fatiguelab/app/data/remote/LiftosaurApiClient.kt`,
+    `LiftosaurHistoryParser.kt` ve `LiftosaurProgramParser.kt` (FatigueLab
+    Ktor/OkHttp istemcisi ve ayrıştırıcıları bu kalıplar üzerinden yazılmıştır;
+    yalnızca salt-okunur GET istekleri kullanılır).
 - **Yapılan değişiklikler:** JavaScript mantığı Kotlin/JVM'ye saf domain
   motorları olarak port edildi; Room `WorkoutSessionEntity`/`CompletedSetEntity`
   verisi `TrainingDataMapper` ile beslenir; e1RM gerektiğinde set RPE'sine göre
@@ -163,7 +170,7 @@ SOFTWARE.
 
 ## Diğer bileşenler
 
-Jetpack Compose, AndroidX (Room, DataStore, WorkManager, Lifecycle), Ktor,
+Jetpack Compose, AndroidX (Room, DataStore, WorkManager, Glance, Lifecycle), Ktor,
 kotlinx.serialization ve kotlinx.coroutines ilgili açık kaynak lisansları
 (çoğunlukla Apache License 2.0) kapsamında kullanılmaktadır. Ayrıntılı lisans
 metinleri bağımlılık artefaktlarında yer alır.

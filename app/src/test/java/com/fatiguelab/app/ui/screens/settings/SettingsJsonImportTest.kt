@@ -25,11 +25,13 @@ class SettingsJsonImportTest {
     private fun viewModel(
         importJson: suspend (String) -> LiftosaurImportResult,
         afterImport: suspend (LiftosaurImportResult.Success) -> Unit = {},
+        preferences: AppPreferences = AppPreferences(onboardingCompleted = true, demoModeEnabled = true),
+        tokenPresent: Boolean = false,
     ) = SettingsViewModel(
         loadState = {
             SettingsLoadState(
-                preferences = AppPreferences(onboardingCompleted = true, demoModeEnabled = true),
-                tokenPresent = false,
+                preferences = preferences,
+                tokenPresent = tokenPresent,
             )
         },
         saveApiKey = {},
@@ -77,7 +79,64 @@ class SettingsJsonImportTest {
         assertEquals(listOf(success), afterResults)
         assertFalse(state.isImporting)
         assertNull(state.errorMessage)
-        assertEquals("3 yeni antrenman eklendi, 1 mükerrer atlandı", state.statusMessage)
+        assertEquals(
+            "3 yeni antrenman eklendi, 1 mükerrer atlandı • Aktif kaynak: Demo Modu (yerel/çevrimdışı).",
+            state.statusMessage,
+        )
+    }
+
+    @Test
+    fun successfulImport_inApiModeWithToken_explainsLocalDataAndPreservesToken() = runTest(dispatcher) {
+        val success = LiftosaurImportResult.Success(
+            addedSessions = 2,
+            skippedDuplicates = 0,
+            addedSets = 8,
+            message = "2 yeni antrenman eklendi, 0 mükerrer atlandı",
+        )
+        val vm = viewModel(
+            importJson = { success },
+            preferences = AppPreferences(onboardingCompleted = true, demoModeEnabled = false),
+            tokenPresent = true,
+        )
+        advanceUntilIdle()
+
+        vm.importLiftosaurJson("""{"history":[]}""")
+        advanceUntilIdle()
+        val state = vm.uiState.value
+        assertFalse(state.isDemoMode)
+        assertTrue(state.tokenPresent)
+        assertFalse(state.isImporting)
+        assertNull(state.errorMessage)
+        val message = state.statusMessage.orEmpty()
+        assertTrue(message.startsWith("2 yeni antrenman eklendi, 0 mükerrer atlandı"))
+        assertTrue(message.contains("Aktif kaynak: Liftosaur API"))
+        assertTrue(message.contains("İçe aktarılan veriler yerel olarak kaydedildi"))
+        assertTrue(message.contains("Demo Modu'na geçin"))
+        assertTrue(message.contains("API anahtarınız silinmez"))
+    }
+
+    @Test
+    fun successfulImport_inApiModeWithoutToken_mentionsMissingKeyAndLocalSwitch() = runTest(dispatcher) {
+        val success = LiftosaurImportResult.Success(
+            addedSessions = 1,
+            skippedDuplicates = 0,
+            addedSets = 3,
+            message = "1 yeni antrenman eklendi, 0 mükerrer atlandı",
+        )
+        val vm = viewModel(
+            importJson = { success },
+            preferences = AppPreferences(onboardingCompleted = true, demoModeEnabled = false),
+            tokenPresent = false,
+        )
+        advanceUntilIdle()
+
+        vm.importLiftosaurJson("""{"history":[]}""")
+        advanceUntilIdle()
+        val state = vm.uiState.value
+        val message = state.statusMessage.orEmpty()
+        assertTrue(message.contains("Aktif kaynak: Liftosaur API (kayıtlı anahtar yok)"))
+        assertTrue(message.contains("Demo Modu'na geçin"))
+        assertFalse(message.contains("silinmez"))
     }
 
     @Test
