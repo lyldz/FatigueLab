@@ -24,6 +24,8 @@ data class TrainingSetInput(
     val secondaryMuscleGroups: List<String> = emptyList(),
     /** Liftosaur egzersiz türü (ör. `assisted`); yalnızca PR eleme kuralı için. */
     val exerciseType: String? = null,
+    /** openGym katalog kimliği; kas haritası egzersiz listesi için (yoksa `null`). */
+    val openGymId: String? = null,
 )
 
 data class TrainingSessionInput(

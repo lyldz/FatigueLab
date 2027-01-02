@@ -31,7 +31,7 @@ import androidx.navigation.compose.rememberNavController
 import com.fatiguelab.app.R
 import com.fatiguelab.app.ui.screens.analytics.AnalyticsScreen
 import com.fatiguelab.app.ui.screens.dashboard.DashboardScreen
-import com.fatiguelab.app.ui.screens.musclemap.MuscleMapScreen
+import com.fatiguelab.app.ui.screens.musclemap.MuscleMapRoute
 import com.fatiguelab.app.ui.screens.settings.SettingsScreen
 import com.fatiguelab.app.ui.theme.DeepSlateSurface
 import com.fatiguelab.app.ui.theme.FatigueLabTheme
@@ -120,7 +120,7 @@ fun FatigueLabApp() {
                 .padding(innerPadding),
         ) {
             composable(FatigueLabDestination.Workout.route) { DashboardScreen() }
-            composable(FatigueLabDestination.MuscleMap.route) { MuscleMapScreen() }
+            composable(FatigueLabDestination.MuscleMap.route) { MuscleMapRoute() }
             composable(FatigueLabDestination.Analytics.route) { AnalyticsScreen() }
             composable(FatigueLabDestination.Settings.route) { SettingsScreen() }
         }
