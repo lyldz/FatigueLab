@@ -26,8 +26,8 @@ class Stage6NavigationTest {
             assertEquals(DrawerCategory.STRENGTH, screen.category)
             assertNotNull(FatigueLabScreen.fromRoute(screen.route))
         }
-        assertTrue(FatigueLabScreen.RACES.isPlaceholder)
-        assertTrue(FatigueLabScreen.HIIT.isPlaceholder)
+        assertFalse(FatigueLabScreen.RACES.isPlaceholder)
+        assertFalse(FatigueLabScreen.HIIT.isPlaceholder)
     }
 
     @Test

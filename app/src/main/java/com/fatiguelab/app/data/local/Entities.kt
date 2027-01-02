@@ -118,3 +118,54 @@ data class ExerciseMappingOverrideEntity(
     val openGymId: String,
     val updatedAtEpochMillis: Long,
 )
+
+/**
+ * Kullanıcının manuel eklediği yarış / müsabaka kaydı.
+ *
+ * [category] değerleri kilitli sahip kararındaki Türkçe etiketlerdir
+ * (`Powerlifting`, `Koşu`, `CrossFit`, `Triatlon`, `Diğer`).
+ */
+@Entity(
+    tableName = "race_records",
+    indices = [
+        Index(value = ["dateEpochMillis"]),
+        Index(value = ["isCompleted"]),
+    ],
+)
+data class RaceRecordEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val title: String,
+    val category: String,
+    val dateEpochMillis: Long,
+    val location: String? = null,
+    val resultText: String? = null,
+    val notes: String? = null,
+    val isCompleted: Boolean = false,
+)
+
+/**
+ * Kullanıcının manuel eklediği HIIT / kondisyon oturumu.
+ *
+ * [protocol] değerleri (`Tabata`, `EMOM`, `AMRAP`, `İnterval`, `Diğer`),
+ * [rpe] ise isteğe bağlı 1..10 arası CR-10 değeridir. Bu tablo kuvvet
+ * oturumlarından (`workout_sessions` / `completed_sets`) tamamen ayrıdır;
+ * böylece güç PR'ları ve Liftosaur program adları kirletilmez.
+ */
+@Entity(
+    tableName = "hiit_sessions",
+    indices = [
+        Index(value = ["dateEpochMillis"]),
+    ],
+)
+data class HiitSessionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val title: String,
+    val protocol: String,
+    val dateEpochMillis: Long,
+    val durationSeconds: Int,
+    val rounds: Int,
+    val workSeconds: Int,
+    val restSeconds: Int,
+    val rpe: Int? = null,
+    val notes: String? = null,
+)

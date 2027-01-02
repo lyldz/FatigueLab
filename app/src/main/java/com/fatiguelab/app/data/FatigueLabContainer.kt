@@ -8,6 +8,7 @@ import com.fatiguelab.app.data.local.CompletedSetEntity
 import com.fatiguelab.app.data.local.FatigueLabDatabase
 import com.fatiguelab.app.data.local.OpenGymCatalogParser
 import com.fatiguelab.app.data.local.WorkoutSessionEntity
+import com.fatiguelab.app.data.importer.LiftosaurJsonImporter
 import com.fatiguelab.app.data.remote.LiftosaurApiClient
 import com.fatiguelab.app.data.repository.DemoWorkoutDataProvider
 import com.fatiguelab.app.data.repository.ExerciseMapParser
@@ -20,11 +21,16 @@ import com.fatiguelab.app.data.security.AppPreferencesStore
 import com.fatiguelab.app.data.security.SecureTokenStore
 import com.fatiguelab.app.data.security.SecurityFactory
 import com.fatiguelab.app.domain.engine.MuscleGroups
+import com.fatiguelab.app.domain.engine.FatigueEngine
 import com.fatiguelab.app.domain.engine.StrengthStandardsEngine
 import com.fatiguelab.app.domain.engine.TrainingSessionInput
 import com.fatiguelab.app.domain.aliases.ExerciseAliases
 import com.fatiguelab.app.domain.model.Exercise
 import com.fatiguelab.app.domain.navigation.ModuleRecordFlags
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * Aşama 2 veri katmanının üretim bağlaması (manuel DI).
@@ -94,6 +100,27 @@ class FatigueLabContainer private constructor(context: Context) {
         StrengthStandardsEngine.fromAsset(appContext)
     }
 
+    /** Çevrimdışı Liftosaur JSON yedeği içe aktarıcısı (SAF dosya seçici ile). */
+    val jsonImporter: LiftosaurJsonImporter by lazy {
+        LiftosaurJsonImporter(
+            database = database,
+            exerciseMapper = exerciseMapper,
+        )
+    }
+
+    private val _dataRevision = MutableStateFlow(0)
+
+    /**
+     * Antrenman/yarış/HIIT verisi değiştiğinde artan sürüm sinyali. Ekranlar ve
+     * `AppShellViewModel` bu akışı dinleyerek modül bayraklarını ve özetleri
+     * otomatik tazeler.
+     */
+    val dataRevision: StateFlow<Int> = _dataRevision.asStateFlow()
+
+    fun notifyDataChanged() {
+        _dataRevision.update { it + 1 }
+    }
+
     /**
      * Room/demo setlerini motor girdilerine çevirir; kas grupları openGym
      * kataloğundan çözülür, eşleşme yoksa ad tahminine düşülür.
@@ -149,19 +176,31 @@ class FatigueLabContainer private constructor(context: Context) {
     }
 
     /**
-     * Aşama 7 modüllerinin otomatik görünürlüğü için kayıt taraması.
-     *
-     * Aşama 7'de yarış/HIIT tabloları eklendiğinde bu tarama tablolarla
-     * genişletilecek; şimdilik geçmiş oturum etiket/gün adı/notlarındaki
-     * kondisyon ve yarış izlerine bakar.
+     * Aşama 7 modüllerinin otomatik görünürlüğü için gerçek Room kayıt
+     * sayılarına bakar (`race_records`, `hiit_sessions`). Oturum metni sezgisi
+     * kullanılmaz.
      */
-    suspend fun loadModuleRecordFlags(): ModuleRecordFlags {
-        val sessions = currentRepository().getSessions()
-        fun textOf(session: WorkoutSessionEntity): String =
-            "${session.label} ${session.dayName.orEmpty()} ${session.notes.orEmpty()}"
-        val hasHiit = sessions.any { HIIT_HINT_REGEX.containsMatchIn(textOf(it)) }
-        val hasRaces = sessions.any { RACES_HINT_REGEX.containsMatchIn(textOf(it)) }
-        return ModuleRecordFlags(hasRaces = hasRaces, hasHiit = hasHiit)
+    suspend fun loadModuleRecordFlags(): ModuleRecordFlags = loadModuleRecordFlags(database)
+
+    /**
+     * Yorgunluk anlık görüntüsünü ağ kullanmadan yalnızca cihazdaki mevcut
+     * oturum/setlerden yeniden hesaplayıp önbelleğe yazar (JSON içe aktarma
+     * sonrası gibi çevrimdışı veri değişimlerinde kullanılır).
+     */
+    suspend fun refreshFatigueSnapshotLocally(nowEpochMillis: Long = System.currentTimeMillis()) {
+        val sessions = database.workoutSessionDao().getAll()
+        val setsBySession = HashMap<Long, List<CompletedSetEntity>>(sessions.size)
+        for (session in sessions) {
+            setsBySession[session.id] = database.completedSetDao().getForSession(session.id)
+        }
+        val inputs = trainingDataMapper.mapSessions(sessions, setsBySession)
+        val preferences = appPreferencesStore.current()
+        val snapshot = FatigueEngine().computeSnapshot(
+            sessions = inputs,
+            nowEpochMillis = nowEpochMillis,
+            recoverySpeedMultiplier = preferences.recoverySpeedMultiplier,
+        )
+        fatigueSnapshotCache.save(snapshot, nowEpochMillis)
     }
 
     private fun readAsset(name: String): String =
@@ -179,15 +218,6 @@ class FatigueLabContainer private constructor(context: Context) {
         fun resetForTesting() {
             synchronized(this) { instance = null }
         }
-
-        private val HIIT_HINT_REGEX = Regex(
-            """\bhiit\b|crossfit|kondisyon|conditioning|interval|metcon|wod\b""",
-            RegexOption.IGNORE_CASE,
-        )
-        private val RACES_HINT_REGEX = Regex(
-            """yarış|müsabaka|\brace\b|competition|hyrox|maraton|triatlon|endurance""",
-            RegexOption.IGNORE_CASE,
-        )
     }
 }
 

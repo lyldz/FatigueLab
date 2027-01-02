@@ -2,6 +2,8 @@ package com.fatiguelab.app.ui.screens.onboarding
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,6 +28,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -37,6 +40,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.ui.platform.LocalContext
 import com.fatiguelab.app.R
+import com.fatiguelab.app.data.importer.LiftosaurFileReadResult
+import com.fatiguelab.app.data.importer.LiftosaurJsonFileReader
+import com.fatiguelab.app.data.importer.LiftosaurJsonPicker
 import com.fatiguelab.app.ui.components.InfoBanner
 import com.fatiguelab.app.ui.components.LabCard
 import com.fatiguelab.app.ui.components.SectionTitle
@@ -46,6 +52,9 @@ import com.fatiguelab.app.ui.theme.LabGridBorder
 import com.fatiguelab.app.ui.theme.ObsidianBg
 import com.fatiguelab.app.ui.theme.RecoveryCyan
 import com.fatiguelab.app.ui.theme.TitaniumGray
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** İlk açılış ekranının üretim girişi. */
 @Composable
@@ -56,11 +65,30 @@ fun OnboardingRoute(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                when (
+                    val read = withContext(Dispatchers.IO) {
+                        LiftosaurJsonFileReader.readText(context, uri)
+                    }
+                ) {
+                    is LiftosaurFileReadResult.Success -> viewModel.importLiftosaurJson(read.text)
+                    is LiftosaurFileReadResult.Failure -> viewModel.onImportFileError(read.messageTr)
+                }
+            }
+        }
+    }
     OnboardingScreen(
         state = state,
         onApiKeyChange = viewModel::onApiKeyChange,
         onConnectWithApiKey = viewModel::connectWithApiKey,
         onStartDemoMode = viewModel::startDemoMode,
+        onImportJsonClick = { importLauncher.launch(LiftosaurJsonPicker.MIME_TYPES) },
         modifier = modifier,
     )
 }
@@ -71,6 +99,7 @@ fun OnboardingScreen(
     onApiKeyChange: (String) -> Unit,
     onConnectWithApiKey: () -> Unit,
     onStartDemoMode: () -> Unit,
+    onImportJsonClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -196,13 +225,36 @@ fun OnboardingScreen(
             }
         }
 
+        LabCard(accentColor = RecoveryCyan.copy(alpha = 0.5f)) {
+            SectionTitle(text = stringResource(R.string.onboarding_import_title))
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.onboarding_import_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = TitaniumGray,
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = onImportJsonClick,
+                enabled = !state.isSubmitting,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = RecoveryCyan,
+                ),
+                border = BorderStroke(1.dp, RecoveryCyan.copy(alpha = 0.6f)),
+            ) {
+                Text(text = stringResource(R.string.onboarding_import_button))
+            }
+        }
+
         if (state.isSubmitting) {
             Text(
                 text = stringResource(
-                    if (state.apiKey.isBlank()) {
-                        R.string.onboarding_demo_loading
-                    } else {
-                        R.string.onboarding_connecting
+                    when {
+                        state.isImporting -> R.string.onboarding_import_loading
+                        state.apiKey.isBlank() -> R.string.onboarding_demo_loading
+                        else -> R.string.onboarding_connecting
                     },
                 ),
                 style = MaterialTheme.typography.bodySmall,

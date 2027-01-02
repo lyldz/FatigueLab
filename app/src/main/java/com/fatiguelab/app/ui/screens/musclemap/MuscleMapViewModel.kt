@@ -20,9 +20,12 @@ import com.fatiguelab.app.domain.musclemap.MuscleMapViewKey
 import com.fatiguelab.app.domain.musclemap.MuscleRegion
 import com.fatiguelab.app.domain.musclemap.MuscleRegionDetail
 import com.fatiguelab.app.domain.musclemap.MuscleViewGeometry
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -78,6 +81,7 @@ class MuscleMapViewModel(
     private val seedDemoData: suspend () -> Unit = {},
     private val clock: () -> Long = System::currentTimeMillis,
     private val aggregator: MuscleMapAggregator = MuscleMapAggregator(),
+    dataRevisionFlow: Flow<Int> = emptyFlow(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MuscleMapUiState())
@@ -85,6 +89,9 @@ class MuscleMapViewModel(
 
     init {
         refresh()
+        viewModelScope.launch {
+            dataRevisionFlow.drop(1).collect { refresh() }
+        }
     }
 
     /** Asset, antrenman verisi ve detayları yeniden yükler. */
@@ -205,6 +212,7 @@ class MuscleMapViewModel(
                             }
                         },
                         clock = System::currentTimeMillis,
+                        dataRevisionFlow = container.dataRevision,
                     ) as T
                 }
             }

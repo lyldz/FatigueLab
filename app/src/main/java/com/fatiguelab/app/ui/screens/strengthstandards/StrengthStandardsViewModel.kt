@@ -10,9 +10,12 @@ import com.fatiguelab.app.domain.engine.StrengthStandardsEngine
 import com.fatiguelab.app.domain.engine.TrainingSessionInput
 import com.fatiguelab.app.domain.strength.StrengthStandardsData
 import com.fatiguelab.app.domain.strength.StrengthStandardsPresenter
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -42,6 +45,7 @@ class StrengthStandardsViewModel(
     private val clock: () -> Long = System::currentTimeMillis,
     private val engine: StrengthStandardsEngine,
     private val presenter: StrengthStandardsPresenter = StrengthStandardsPresenter(),
+    dataRevisionFlow: Flow<Int> = emptyFlow(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(StrengthStandardsUiState())
@@ -49,6 +53,9 @@ class StrengthStandardsViewModel(
 
     init {
         refresh()
+        viewModelScope.launch {
+            dataRevisionFlow.drop(1).collect { refresh() }
+        }
     }
 
     fun refresh() {
@@ -102,6 +109,7 @@ class StrengthStandardsViewModel(
                         },
                         clock = System::currentTimeMillis,
                         engine = container.strengthStandardsEngine,
+                        dataRevisionFlow = container.dataRevision,
                     ) as T
                 }
             }

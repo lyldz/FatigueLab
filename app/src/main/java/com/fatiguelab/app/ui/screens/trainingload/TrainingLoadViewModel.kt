@@ -9,9 +9,12 @@ import com.fatiguelab.app.domain.analytics.TrainingLoadEngine
 import com.fatiguelab.app.domain.analytics.TrainingLoadSummary
 import com.fatiguelab.app.domain.analytics.TrainingLoadWindow
 import com.fatiguelab.app.domain.engine.TrainingSessionInput
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -30,6 +33,7 @@ class TrainingLoadViewModel(
     private val loadSessions: suspend () -> List<TrainingSessionInput>,
     private val clock: () -> Long = System::currentTimeMillis,
     private val engine: TrainingLoadEngine = TrainingLoadEngine(),
+    dataRevisionFlow: Flow<Int> = emptyFlow(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TrainingLoadUiState())
@@ -39,6 +43,9 @@ class TrainingLoadViewModel(
 
     init {
         refresh()
+        viewModelScope.launch {
+            dataRevisionFlow.drop(1).collect { refresh() }
+        }
     }
 
     fun selectWindow(window: TrainingLoadWindow) {
@@ -92,6 +99,7 @@ class TrainingLoadViewModel(
                     return TrainingLoadViewModel(
                         loadSessions = { container.loadAnalysisSessions() },
                         clock = System::currentTimeMillis,
+                        dataRevisionFlow = container.dataRevision,
                     ) as T
                 }
             }

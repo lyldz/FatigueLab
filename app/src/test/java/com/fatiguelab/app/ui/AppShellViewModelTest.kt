@@ -127,4 +127,43 @@ class AppShellViewModelTest {
         assertEquals(ModuleRecordFlags.NONE, state.moduleRecords)
         assertFalse(state.needsOnboarding)
     }
+
+    @Test
+    fun dataRevisionChange_reloadsModuleRecordsAndUpdatesDrawerImmediately() = runTest(dispatcher) {
+        var records = ModuleRecordFlags.NONE
+        var recordLoads = 0
+        val revision = MutableStateFlow(0)
+        val flow = MutableStateFlow(AppPreferences(onboardingCompleted = true))
+        val vm = AppShellViewModel(
+            preferencesFlow = flow,
+            loadModuleRecords = {
+                recordLoads++
+                records
+            },
+            hasToken = { false },
+            dataRevisionFlow = revision,
+        )
+        advanceUntilIdle()
+        assertEquals(1, recordLoads)
+        assertFalse(
+            vm.uiState.value.drawerContent.sections.flatMap { it.screens }
+                .any { it == FatigueLabScreen.RACES },
+        )
+
+        records = ModuleRecordFlags(hasRaces = true, hasHiit = true)
+        revision.value = 1
+        advanceUntilIdle()
+        assertEquals(2, recordLoads)
+        val content = vm.uiState.value.drawerContent
+        assertTrue(content.sections.flatMap { it.screens }.any { it == FatigueLabScreen.RACES })
+        assertTrue(content.sections.flatMap { it.screens }.any { it == FatigueLabScreen.HIIT })
+
+        records = ModuleRecordFlags.NONE
+        revision.value = 2
+        advanceUntilIdle()
+        assertEquals(3, recordLoads)
+        val afterDelete = vm.uiState.value.drawerContent
+        assertFalse(afterDelete.sections.flatMap { it.screens }.any { it == FatigueLabScreen.RACES })
+        assertFalse(afterDelete.sections.any { it.category == DrawerCategory.CONDITIONING })
+    }
 }

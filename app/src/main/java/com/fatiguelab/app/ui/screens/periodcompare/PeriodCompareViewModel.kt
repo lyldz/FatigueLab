@@ -10,9 +10,12 @@ import com.fatiguelab.app.domain.analytics.PeriodQuickSelect
 import com.fatiguelab.app.domain.engine.DateRange
 import com.fatiguelab.app.domain.engine.PeriodComparison
 import com.fatiguelab.app.domain.engine.TrainingSessionInput
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -32,6 +35,7 @@ class PeriodCompareViewModel(
     private val loadSessions: suspend () -> List<TrainingSessionInput>,
     private val clock: () -> Long = System::currentTimeMillis,
     private val engine: PeriodCompareEngine = PeriodCompareEngine(),
+    dataRevisionFlow: Flow<Int> = emptyFlow(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PeriodCompareUiState())
@@ -41,6 +45,9 @@ class PeriodCompareViewModel(
 
     init {
         refresh()
+        viewModelScope.launch {
+            dataRevisionFlow.drop(1).collect { refresh() }
+        }
     }
 
     fun selectQuick(select: PeriodQuickSelect) {
@@ -117,6 +124,7 @@ class PeriodCompareViewModel(
                     return PeriodCompareViewModel(
                         loadSessions = { container.loadAnalysisSessions() },
                         clock = System::currentTimeMillis,
+                        dataRevisionFlow = container.dataRevision,
                     ) as T
                 }
             }

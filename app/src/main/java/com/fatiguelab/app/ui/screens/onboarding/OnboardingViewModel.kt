@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.fatiguelab.app.data.FatigueLabContainer
+import com.fatiguelab.app.data.importer.LiftosaurImportResult
 import com.fatiguelab.app.data.repository.SyncResult
 import com.fatiguelab.app.domain.settings.ApiKeyValidation
 import com.fatiguelab.app.domain.settings.LiftosaurApiKeyValidator
@@ -19,6 +20,7 @@ import kotlinx.coroutines.launch
 data class OnboardingUiState(
     val apiKey: String = "",
     val isSubmitting: Boolean = false,
+    val isImporting: Boolean = false,
     val apiKeyError: String? = null,
     val errorMessage: String? = null,
     val completed: Boolean = false,
@@ -35,6 +37,10 @@ class OnboardingViewModel(
     private val activateDemoMode: suspend () -> Unit,
     private val scheduleWork: suspend () -> Unit = {},
     private val syncAfterApiConnect: suspend () -> String? = { null },
+    private val importJson: suspend (String) -> LiftosaurImportResult = {
+        LiftosaurImportResult.Failure("Liftosaur JSON içe aktarma yapılandırılmamış.")
+    },
+    private val afterJsonImport: suspend () -> Unit = {},
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(OnboardingUiState())
     val uiState: StateFlow<OnboardingUiState> = _uiState.asStateFlow()
@@ -94,6 +100,56 @@ class OnboardingViewModel(
         }
     }
 
+    /**
+     * API anahtarı olmayan kullanıcılar için çevrimdışı Liftosaur JSON içe
+     * aktarma. Başarıda yerel mod (ağsız WorkManager işi) etkinleştirilir ve
+     * onboarding tamamlanır; hatalı dosyada veritabanı korunur, onboarding
+     * tamamlanmaz ve Türkçe hata gösterilir.
+     */
+    fun importLiftosaurJson(content: String) {
+        if (_uiState.value.isSubmitting) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isSubmitting = true,
+                    isImporting = true,
+                    apiKeyError = null,
+                    errorMessage = null,
+                )
+            }
+            runCatching {
+                when (val result = importJson(content)) {
+                    is LiftosaurImportResult.Success -> afterJsonImport()
+                    is LiftosaurImportResult.Failure -> throw IllegalStateException(result.message)
+                }
+                scheduleWork()
+            }.onSuccess {
+                _uiState.update {
+                    it.copy(isSubmitting = false, isImporting = false, completed = true)
+                }
+            }.onFailure { error ->
+                _uiState.update {
+                    it.copy(
+                        isSubmitting = false,
+                        isImporting = false,
+                        errorMessage = error.message ?: "Liftosaur JSON dosyası içe aktarılamadı.",
+                    )
+                }
+            }
+        }
+    }
+
+    /** SAF dosya okuma hatasını kullanıcıya gösterir. */
+    fun onImportFileError(message: String) {
+        _uiState.update {
+            it.copy(
+                isSubmitting = false,
+                isImporting = false,
+                errorMessage = message,
+            )
+        }
+    }
+
     companion object {
         fun factory(context: Context): ViewModelProvider.Factory {
             val appContext = context.applicationContext
@@ -132,6 +188,13 @@ class OnboardingViewModel(
                             // Ağ hatası kurulumu kilitlemez.
                             container.appPreferencesStore.setOnboardingCompleted(true)
                             syncError
+                        },
+                        importJson = { content -> container.jsonImporter.importText(content) },
+                        afterJsonImport = {
+                            container.appPreferencesStore.setDemoModeEnabled(true)
+                            container.appPreferencesStore.setOnboardingCompleted(true)
+                            runCatching { container.refreshFatigueSnapshotLocally() }
+                            container.notifyDataChanged()
                         },
                     ) as T
                 }

@@ -9,9 +9,12 @@ import com.fatiguelab.app.domain.engine.TrainingSessionInput
 import com.fatiguelab.app.domain.strength.VolumeFrequencyPresenter
 import com.fatiguelab.app.domain.strength.VolumeFrequencySummary
 import com.fatiguelab.app.domain.strength.VolumeWindow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -40,6 +43,7 @@ class VolumeFrequencyViewModel(
     private val loadInput: suspend () -> VolumeFrequencyLoadInput,
     private val clock: () -> Long = System::currentTimeMillis,
     private val presenter: VolumeFrequencyPresenter = VolumeFrequencyPresenter(),
+    dataRevisionFlow: Flow<Int> = emptyFlow(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(VolumeFrequencyUiState())
@@ -49,6 +53,9 @@ class VolumeFrequencyViewModel(
 
     init {
         refresh()
+        viewModelScope.launch {
+            dataRevisionFlow.drop(1).collect { refresh() }
+        }
     }
 
     fun selectWindow(window: VolumeWindow) {
@@ -120,6 +127,7 @@ class VolumeFrequencyViewModel(
                             )
                         },
                         clock = System::currentTimeMillis,
+                        dataRevisionFlow = container.dataRevision,
                     ) as T
                 }
             }

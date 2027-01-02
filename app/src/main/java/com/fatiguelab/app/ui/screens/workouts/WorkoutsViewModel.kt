@@ -13,9 +13,12 @@ import com.fatiguelab.app.domain.analytics.WorkoutFilter
 import com.fatiguelab.app.domain.analytics.WorkoutSessionDetail
 import com.fatiguelab.app.domain.analytics.WorkoutSessionSummary
 import com.fatiguelab.app.domain.model.Exercise
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -45,6 +48,7 @@ data class WorkoutsUiState(
 class WorkoutsViewModel(
     private val loadInput: suspend () -> WorkoutsLoadInput,
     private val clock: () -> Long = System::currentTimeMillis,
+    dataRevisionFlow: Flow<Int> = emptyFlow(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(WorkoutsUiState())
@@ -55,6 +59,9 @@ class WorkoutsViewModel(
 
     init {
         refresh()
+        viewModelScope.launch {
+            dataRevisionFlow.drop(1).collect { refresh() }
+        }
     }
 
     fun onQueryChange(query: String) {
@@ -148,6 +155,7 @@ class WorkoutsViewModel(
                             )
                         },
                         clock = System::currentTimeMillis,
+                        dataRevisionFlow = container.dataRevision,
                     ) as T
                 }
             }
