@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -227,6 +228,7 @@ private fun MuscleViewCanvas(
 }
 
 private fun SvgPath.toComposePath(): Path = Path().apply {
+    fillType = PathFillType.NonZero
     for (command in commands) {
         when (command) {
             is SvgPathCommand.MoveTo -> moveTo(command.x, command.y)

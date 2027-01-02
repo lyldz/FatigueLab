@@ -55,7 +55,10 @@ class MuscleMapPathsTest {
 
     @Test
     fun everyOutlineAndMusclePath_isNonEmptyValidSvgInsideViewBox() {
-        val allowedCommands = setOf('M', 'm', 'L', 'l', 'H', 'h', 'V', 'v', 'C', 'c', 'S', 's', 'Q', 'q', 'T', 't', 'Z', 'z')
+        val allowedCommands = setOf(
+            'M', 'm', 'L', 'l', 'H', 'h', 'V', 'v', 'C', 'c', 'S', 's',
+            'Q', 'q', 'T', 't', 'A', 'a', 'Z', 'z',
+        )
         for ((key, view) in paths.views) {
             val outline = view.outline
             assertTrue("${key.assetKey} outline M komutuyla başlamalı", outline.commands.first() is SvgPathCommand.MoveTo)

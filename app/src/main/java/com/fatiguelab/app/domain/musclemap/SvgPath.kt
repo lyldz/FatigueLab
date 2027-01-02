@@ -1,8 +1,16 @@
 package com.fatiguelab.app.domain.musclemap
 
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.tan
 
 /** SVG path koordinatı (viewBox uzayında). */
 data class SvgPoint(val x: Float, val y: Float)
@@ -40,13 +48,14 @@ sealed interface SvgPathCommand {
  * Android/Compose bağımlılığı olmayan hafif SVG path ayrıştırıcı.
  *
  * Jsplice/MuscleMap vektörleri `M`, `L`, `C`, `Z` komutlarını kullanır; parser
- * bunlara ek olarak `H`, `V`, `S`, `Q`, `T` komutlarını ve küçük harfli göreli
- * biçimlerini de destekler. `Q`/`T` eşdeğer kübik Bézier'e dönüştürülür.
- * `A` (yay) komutu bu varlıklarda bulunmadığı için desteklenmez ve net bir
- * hata verir.
+ * bunlara ek olarak `H`, `V`, `S`, `Q`, `T`, `A` komutlarını ve küçük harfli
+ * göreli biçimlerini de destekler. `Q`/`T`/`A` eşdeğer kübik Bézier'e
+ * dönüştürülür.
  *
  * [flattenedSubpaths] hit-test ve sınır hesabı için eğrileri sabit adımda
- * örnekleyerek kapalı poligonlara çevirir.
+ * örnekleyerek kapalı poligonlara çevirir. Doluluk SVG varsayılanı olan
+ * nonzero winding kuralını kullanır; aynı yönde örtüşen alt yollar delik
+ * sayılmaz, ters sarımlı iç yollar delik olarak kalır.
  */
 class SvgPath private constructor(
     val data: String,
@@ -54,26 +63,16 @@ class SvgPath private constructor(
     val flattenedSubpaths: List<List<SvgPoint>>,
     val bounds: SvgBounds,
 ) {
-    /** Nokta path'in dolu bölgesinin içinde mi? (even-odd kuralı) */
+    /** Nokta path'in dolu bölgesinin içinde mi? (nonzero winding kuralı) */
     fun contains(x: Float, y: Float): Boolean {
         if (!bounds.isValid) return false
         if (x < bounds.minX || x > bounds.maxX || y < bounds.minY || y > bounds.maxY) return false
-        var inside = false
+        var winding = 0
         for (polygon in flattenedSubpaths) {
             if (polygon.size < 2) continue
-            var j = polygon.lastIndex
-            for (i in polygon.indices) {
-                val a = polygon[j]
-                val b = polygon[i]
-                val intersects = (a.y > y) != (b.y > y)
-                if (intersects) {
-                    val crossX = (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x
-                    if (x < crossX) inside = !inside
-                }
-                j = i
-            }
+            winding += windingNumber(polygon, x, y)
         }
-        return inside
+        return winding != 0
     }
 
     /** Noktadan path kenarlarına en kısa Öklid uzaklığı; içerideyse 0. */
@@ -91,6 +90,25 @@ class SvgPath private constructor(
         }
         return best
     }
+
+    private fun windingNumber(polygon: List<SvgPoint>, x: Float, y: Float): Int {
+        var winding = 0
+        var j = polygon.lastIndex
+        for (i in polygon.indices) {
+            val a = polygon[j]
+            val b = polygon[i]
+            if (a.y <= y) {
+                if (b.y > y && isLeft(a, b, x, y) > 0f) winding++
+            } else if (b.y <= y && isLeft(a, b, x, y) < 0f) {
+                winding--
+            }
+            j = i
+        }
+        return winding
+    }
+
+    private fun isLeft(a: SvgPoint, b: SvgPoint, x: Float, y: Float): Float =
+        (b.x - a.x) * (y - a.y) - (x - a.x) * (b.y - a.y)
 
     private fun distanceToSegment(px: Float, py: Float, a: SvgPoint, b: SvgPoint): Float {
         val dx = b.x - a.x
@@ -131,6 +149,12 @@ class SvgPath private constructor(
                 return token.toFloatOrNull() ?: throw IllegalArgumentException("Sayı bekleniyordu: $token")
             }
 
+            fun nextFlag(): Boolean {
+                val value = nextNumber()
+                require(value == 0f || value == 1f) { "SVG yay bayrağı 0 veya 1 olmalı: $value" }
+                return value == 1f
+            }
+
             fun readPointPair(): SvgPoint {
                 val x = nextNumber()
                 val y = nextNumber()
@@ -149,6 +173,7 @@ class SvgPath private constructor(
                     command = when (previousCommand) {
                         'M' -> 'L'
                         'm' -> 'l'
+                        'Z', 'z' -> throw IllegalArgumentException("Z komutundan sonra koordinat geçersiz")
                         else -> previousCommand
                     }
                 }
@@ -262,6 +287,33 @@ class SvgPath private constructor(
                         lastCubicControl = null
                     }
 
+                    'A' -> {
+                        val rx = nextNumber()
+                        val ry = nextNumber()
+                        val rotation = nextNumber()
+                        val largeArc = nextFlag()
+                        val sweep = nextFlag()
+                        val end = readPointPair()
+                        val absEnd = if (relative) {
+                            SvgPoint(current.x + end.x, current.y + end.y)
+                        } else {
+                            end
+                        }
+                        addArcAsCubics(
+                            commands = commands,
+                            start = current,
+                            rx = rx,
+                            ry = ry,
+                            rotationDegrees = rotation,
+                            largeArc = largeArc,
+                            sweep = sweep,
+                            end = absEnd,
+                        )
+                        current = absEnd
+                        lastCubicControl = null
+                        lastQuadControl = null
+                    }
+
                     'Z' -> {
                         commands.add(SvgPathCommand.Close)
                         current = subpathStart
@@ -269,7 +321,6 @@ class SvgPath private constructor(
                         lastQuadControl = null
                     }
 
-                    'A' -> throw IllegalArgumentException("SVG yay (A) komutu desteklenmiyor")
                     else -> throw IllegalArgumentException("Desteklenmeyen SVG komutu: $command")
                 }
                 previousCommand = command
@@ -298,6 +349,126 @@ class SvgPath private constructor(
             commands.add(SvgPathCommand.CubicTo(c1.x, c1.y, c2.x, c2.y, end.x, end.y))
         }
 
+        private fun addArcAsCubics(
+            commands: MutableList<SvgPathCommand>,
+            start: SvgPoint,
+            rx: Float,
+            ry: Float,
+            rotationDegrees: Float,
+            largeArc: Boolean,
+            sweep: Boolean,
+            end: SvgPoint,
+        ) {
+            var radiusX = abs(rx.toDouble())
+            var radiusY = abs(ry.toDouble())
+            if (radiusX == 0.0 || radiusY == 0.0 || (start.x == end.x && start.y == end.y)) {
+                commands.add(SvgPathCommand.LineTo(end.x, end.y))
+                return
+            }
+
+            val phi = rotationDegrees.toDouble() * PI / 180.0
+            val cosPhi = cos(phi)
+            val sinPhi = sin(phi)
+            val dx = (start.x - end.x) / 2.0
+            val dy = (start.y - end.y) / 2.0
+            val x1p = cosPhi * dx + sinPhi * dy
+            val y1p = -sinPhi * dx + cosPhi * dy
+
+            val lambda = (x1p * x1p) / (radiusX * radiusX) + (y1p * y1p) / (radiusY * radiusY)
+            if (lambda > 1.0) {
+                val scale = sqrt(lambda)
+                radiusX *= scale
+                radiusY *= scale
+            }
+
+            val rxSq = radiusX * radiusX
+            val rySq = radiusY * radiusY
+            val x1pSq = x1p * x1p
+            val y1pSq = y1p * y1p
+            val numerator = rxSq * rySq - rxSq * y1pSq - rySq * x1pSq
+            val denominator = rxSq * y1pSq + rySq * x1pSq
+            val sign = if (largeArc == sweep) -1.0 else 1.0
+            val coef = if (denominator == 0.0) {
+                0.0
+            } else {
+                sign * sqrt(max(0.0, numerator / denominator))
+            }
+            val cxp = coef * (radiusX * y1p / radiusY)
+            val cyp = coef * -(radiusY * x1p / radiusX)
+            val cx = cosPhi * cxp - sinPhi * cyp + (start.x + end.x) / 2.0
+            val cy = sinPhi * cxp + cosPhi * cyp + (start.y + end.y) / 2.0
+
+            val theta1 = vectorAngle(1.0, 0.0, (x1p - cxp) / radiusX, (y1p - cyp) / radiusY)
+            var delta = vectorAngle(
+                (x1p - cxp) / radiusX,
+                (y1p - cyp) / radiusY,
+                (-x1p - cxp) / radiusX,
+                (-y1p - cyp) / radiusY,
+            )
+            if (!sweep && delta > 0.0) delta -= 2.0 * PI
+            if (sweep && delta < 0.0) delta += 2.0 * PI
+
+            val segments = max(1, ceil(abs(delta) / (PI / 2.0)).toInt())
+            val deltaSeg = delta / segments
+            val handle = 4.0 / 3.0 * tan(deltaSeg / 4.0)
+            var theta = theta1
+            for (segment in 0 until segments) {
+                val nextTheta = theta + deltaSeg
+                val cosTheta = cos(theta)
+                val sinTheta = sin(theta)
+                val cosNext = cos(nextTheta)
+                val sinNext = sin(nextTheta)
+                val p0 = ellipsePoint(cx, cy, radiusX, radiusY, cosPhi, sinPhi, cosTheta, sinTheta)
+                val p3 = ellipsePoint(cx, cy, radiusX, radiusY, cosPhi, sinPhi, cosNext, sinNext)
+                val d0 = ellipseDerivative(radiusX, radiusY, cosPhi, sinPhi, cosTheta, sinTheta)
+                val d3 = ellipseDerivative(radiusX, radiusY, cosPhi, sinPhi, cosNext, sinNext)
+                val c1x = (p0.first + handle * d0.first).toFloat()
+                val c1y = (p0.second + handle * d0.second).toFloat()
+                val c2x = (p3.first - handle * d3.first).toFloat()
+                val c2y = (p3.second - handle * d3.second).toFloat()
+                val endX = if (segment == segments - 1) end.x else p3.first.toFloat()
+                val endY = if (segment == segments - 1) end.y else p3.second.toFloat()
+                commands.add(SvgPathCommand.CubicTo(c1x, c1y, c2x, c2y, endX, endY))
+                theta = nextTheta
+            }
+        }
+
+        private fun ellipsePoint(
+            cx: Double,
+            cy: Double,
+            rx: Double,
+            ry: Double,
+            cosPhi: Double,
+            sinPhi: Double,
+            cosTheta: Double,
+            sinTheta: Double,
+        ): Pair<Double, Double> {
+            val x = rx * cosTheta
+            val y = ry * sinTheta
+            return (cosPhi * x - sinPhi * y + cx) to (sinPhi * x + cosPhi * y + cy)
+        }
+
+        private fun ellipseDerivative(
+            rx: Double,
+            ry: Double,
+            cosPhi: Double,
+            sinPhi: Double,
+            cosTheta: Double,
+            sinTheta: Double,
+        ): Pair<Double, Double> {
+            val dx = -rx * sinTheta
+            val dy = ry * cosTheta
+            return (cosPhi * dx - sinPhi * dy) to (sinPhi * dx + cosPhi * dy)
+        }
+
+        private fun vectorAngle(ux: Double, uy: Double, vx: Double, vy: Double): Double {
+            val dot = ux * vx + uy * vy
+            val len = sqrt(ux * ux + uy * uy) * sqrt(vx * vx + vy * vy)
+            if (len == 0.0) return 0.0
+            val angle = acos((dot / len).coerceIn(-1.0, 1.0))
+            return if (ux * vy - uy * vx < 0.0) -angle else angle
+        }
+
         private fun tokenize(data: String): List<String> {
             val tokens = ArrayList<String>()
             var i = 0
@@ -312,12 +483,18 @@ class SvgPath private constructor(
 
                     c.isDigit() || c == '-' || c == '+' || c == '.' -> {
                         val start = i
+                        var seenDot = c == '.'
+                        var seenExp = false
                         i++
                         while (i < data.length) {
                             val next = data[i]
-                            if (next.isDigit() || next == '.') {
+                            if (next.isDigit()) {
                                 i++
-                            } else if ((next == 'e' || next == 'E') && i + 1 < data.length) {
+                            } else if (next == '.' && !seenDot && !seenExp) {
+                                seenDot = true
+                                i++
+                            } else if ((next == 'e' || next == 'E') && !seenExp && i + 1 < data.length) {
+                                seenExp = true
                                 i++
                                 if (i < data.length && (data[i] == '+' || data[i] == '-')) i++
                             } else {

@@ -231,7 +231,11 @@ fun MuscleMapScreen(
         // Seçili kas detayı
         val detail = state.selectedDetail
         if (detail != null) {
-            MuscleDetailCard(detail = detail, colorMode = state.colorMode)
+            MuscleDetailCard(
+                detail = detail,
+                colorMode = state.colorMode,
+                hasTrainingData = state.hasTrainingData,
+            )
         } else {
             PromptCard()
         }
@@ -549,11 +553,15 @@ private fun PromptCard() {
 }
 
 @Composable
-private fun MuscleDetailCard(detail: MuscleRegionDetail, colorMode: MuscleColorMode) {
+private fun MuscleDetailCard(
+    detail: MuscleRegionDetail,
+    colorMode: MuscleColorMode,
+    hasTrainingData: Boolean,
+) {
     val accent = MuscleMapColors.colorFor(
         mode = colorMode,
         detail = detail,
-        hasTrainingData = true,
+        hasTrainingData = hasTrainingData,
     )
     val statusColor = when (detail.volumeStatus) {
         VolumeStatus.BELOW_MEV -> WarmGold

@@ -100,6 +100,37 @@ class MuscleMapGeometryTest {
     }
 
     @Test
+    fun maleBackOverlappingSubpaths_remainSelectableWithNonzeroFill() {
+        val view = paths.viewFor(MuscleMapGender.MALE, MuscleMapSide.BACK)!!
+        val viewport = MuscleMapViewport.fit(view.viewBox, canvasWidth = 720f, canvasHeight = 1400f)
+        val overlapping = listOf(
+            MuscleRegion.RHOMBOIDS,
+            MuscleRegion.TRAPEZIUS,
+            MuscleRegion.GLUTES,
+            MuscleRegion.ABDUCTORS,
+        )
+        for (region in overlapping) {
+            val geometry = view.pathsFor(region).firstOrNull { candidate ->
+                overlappingInteriorPointOrNull(candidate.svgPath) != null
+            }
+            assertTrue("${region.name} için örtüşen alt yollar bulunmalı", geometry != null)
+            val point = overlappingInteriorPoint(geometry!!.svgPath)
+            assertTrue(
+                "${region.name} örtüşen alt yol noktası dolu kabul edilmeli",
+                geometry.svgPath.contains(point.x, point.y),
+            )
+            val hit = MuscleMapHitTester.hitTest(
+                view = view,
+                viewport = viewport,
+                touchX = viewport.toScreenX(point.x),
+                touchY = viewport.toScreenY(point.y),
+                tolerancePx = 0f,
+            )
+            assertEquals("${region.name} örtüşme noktası seçilmeli", region, hit)
+        }
+    }
+
+    @Test
     fun everyRegionInEveryView_hasReachableInteriorPoint() {
         for ((key, view) in paths.views) {
             val viewport = MuscleMapViewport.fit(view.viewBox, 600f, 1300f)
@@ -130,5 +161,44 @@ class MuscleMapGeometryTest {
         assertNull(MuscleMapHitTester.hitTest(view, viewport, 10f, Float.POSITIVE_INFINITY))
         assertNull(MuscleMapHitTester.hitTestInViewBox(view, Float.NaN, Float.NaN))
         assertNull(MuscleMapHitTester.hitTestInViewBox(view, Float.POSITIVE_INFINITY, 10f))
+    }
+
+    private fun overlappingInteriorPoint(path: SvgPath): SvgPoint =
+        overlappingInteriorPointOrNull(path)
+            ?: error("Örtüşen alt yol noktası bulunamadı: bounds=${path.bounds}")
+
+    private fun overlappingInteriorPointOrNull(path: SvgPath): SvgPoint? {
+        val bounds = path.bounds
+        for (yFraction in listOf(0.5f, 0.35f, 0.65f, 0.2f, 0.8f)) {
+            val y = bounds.minY + bounds.height * yFraction
+            val steps = 120
+            for (i in 1 until steps) {
+                val x = bounds.minX + bounds.width * i / steps
+                val containing = path.flattenedSubpaths.count { polygon ->
+                    polygonContains(polygon, x, y)
+                }
+                if (containing >= 2 && path.contains(x, y)) {
+                    return SvgPoint(x, y)
+                }
+            }
+        }
+        return null
+    }
+
+    private fun polygonContains(polygon: List<SvgPoint>, x: Float, y: Float): Boolean {
+        if (polygon.size < 2) return false
+        var inside = false
+        var j = polygon.lastIndex
+        for (i in polygon.indices) {
+            val a = polygon[j]
+            val b = polygon[i]
+            val intersects = (a.y > y) != (b.y > y)
+            if (intersects) {
+                val crossX = (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x
+                if (x < crossX) inside = !inside
+            }
+            j = i
+        }
+        return inside
     }
 }
