@@ -227,3 +227,81 @@ interface ExerciseMappingOverrideDao {
     @Query("SELECT COUNT(*) FROM exercise_mapping_overrides")
     suspend fun count(): Int
 }
+
+@Dao
+interface RaceRecordDao {
+    @Query("SELECT * FROM race_records ORDER BY dateEpochMillis DESC, id DESC")
+    fun observeAll(): Flow<List<RaceRecordEntity>>
+
+    @Query("SELECT * FROM race_records ORDER BY dateEpochMillis DESC, id DESC")
+    suspend fun getAll(): List<RaceRecordEntity>
+
+    @Query("SELECT * FROM race_records WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): RaceRecordEntity?
+
+    @Query(
+        """
+        SELECT * FROM race_records
+        WHERE dateEpochMillis BETWEEN :startEpochMillis AND :endEpochMillis
+        ORDER BY dateEpochMillis ASC, id ASC
+        """,
+    )
+    suspend fun getBetween(startEpochMillis: Long, endEpochMillis: Long): List<RaceRecordEntity>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(record: RaceRecordEntity): Long
+
+    @Update
+    suspend fun update(record: RaceRecordEntity)
+
+    @Delete
+    suspend fun delete(record: RaceRecordEntity)
+
+    @Query("DELETE FROM race_records WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM race_records")
+    suspend fun deleteAll()
+
+    @Query("SELECT COUNT(*) FROM race_records")
+    suspend fun count(): Int
+}
+
+@Dao
+interface HiitSessionDao {
+    @Query("SELECT * FROM hiit_sessions ORDER BY dateEpochMillis DESC, id DESC")
+    fun observeAll(): Flow<List<HiitSessionEntity>>
+
+    @Query("SELECT * FROM hiit_sessions ORDER BY dateEpochMillis DESC, id DESC")
+    suspend fun getAll(): List<HiitSessionEntity>
+
+    @Query("SELECT * FROM hiit_sessions WHERE id = :id LIMIT 1")
+    suspend fun getById(id: Long): HiitSessionEntity?
+
+    @Query(
+        """
+        SELECT * FROM hiit_sessions
+        WHERE dateEpochMillis BETWEEN :startEpochMillis AND :endEpochMillis
+        ORDER BY dateEpochMillis ASC, id ASC
+        """,
+    )
+    suspend fun getBetween(startEpochMillis: Long, endEpochMillis: Long): List<HiitSessionEntity>
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(session: HiitSessionEntity): Long
+
+    @Update
+    suspend fun update(session: HiitSessionEntity)
+
+    @Delete
+    suspend fun delete(session: HiitSessionEntity)
+
+    @Query("DELETE FROM hiit_sessions WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM hiit_sessions")
+    suspend fun deleteAll()
+
+    @Query("SELECT COUNT(*) FROM hiit_sessions")
+    suspend fun count(): Int
+}

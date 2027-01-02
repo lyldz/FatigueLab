@@ -11,9 +11,12 @@ import com.fatiguelab.app.domain.engine.TrainingSessionInput
 import com.fatiguelab.app.domain.model.Exercise
 import com.fatiguelab.app.domain.strength.ProgressHubPresenter
 import com.fatiguelab.app.domain.strength.ProgressHubSummary
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -41,6 +44,7 @@ class ProgressHubViewModel(
     private val clock: () -> Long = System::currentTimeMillis,
     private val standardsEngine: StrengthStandardsEngine? = null,
     private val presenter: ProgressHubPresenter = ProgressHubPresenter(),
+    dataRevisionFlow: Flow<Int> = emptyFlow(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProgressHubUiState())
@@ -48,6 +52,9 @@ class ProgressHubViewModel(
 
     init {
         load(initial = true)
+        viewModelScope.launch {
+            dataRevisionFlow.drop(1).collect { load(initial = false) }
+        }
     }
 
     fun refresh() {
@@ -115,6 +122,7 @@ class ProgressHubViewModel(
                         },
                         clock = System::currentTimeMillis,
                         standardsEngine = container.strengthStandardsEngine,
+                        dataRevisionFlow = container.dataRevision,
                     ) as T
                 }
             }

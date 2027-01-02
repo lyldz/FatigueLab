@@ -11,9 +11,12 @@ import com.fatiguelab.app.domain.strength.ExerciseSelectorItem
 import com.fatiguelab.app.domain.strength.StrengthMetric
 import com.fatiguelab.app.domain.strength.StrengthProgressEngine
 import com.fatiguelab.app.domain.strength.StrengthProgressSeries
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -45,6 +48,7 @@ data class StrengthProgressUiState(
 class StrengthProgressViewModel(
     private val loadInput: suspend () -> StrengthProgressLoadInput,
     private val engine: StrengthProgressEngine = StrengthProgressEngine(),
+    dataRevisionFlow: Flow<Int> = emptyFlow(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(StrengthProgressUiState())
@@ -54,6 +58,9 @@ class StrengthProgressViewModel(
 
     init {
         refresh()
+        viewModelScope.launch {
+            dataRevisionFlow.drop(1).collect { refresh() }
+        }
     }
 
     fun onQueryChange(query: String) {
@@ -140,6 +147,7 @@ class StrengthProgressViewModel(
                                 catalog = container.catalog,
                             )
                         },
+                        dataRevisionFlow = container.dataRevision,
                     ) as T
                 }
             }

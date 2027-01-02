@@ -66,8 +66,9 @@ import com.fatiguelab.app.ui.screens.onboarding.OnboardingRoute
 import com.fatiguelab.app.ui.screens.overview.OverviewRoute
 import com.fatiguelab.app.ui.screens.periodcompare.PeriodCompareRoute
 import com.fatiguelab.app.ui.screens.personalrecords.PersonalRecordsRoute
-import com.fatiguelab.app.ui.screens.placeholders.StagePlaceholderScreen
 import com.fatiguelab.app.ui.screens.progress.ProgressHubRoute
+import com.fatiguelab.app.ui.screens.hiit.HiitRoute
+import com.fatiguelab.app.ui.screens.races.RacesRoute
 import com.fatiguelab.app.ui.screens.settings.AboutRoute
 import com.fatiguelab.app.ui.screens.settings.ExerciseAliasesRoute
 import com.fatiguelab.app.ui.screens.settings.SettingsRoute
@@ -245,7 +246,7 @@ fun FatigueLabScaffold(
                 composable(FatigueLabScreen.TRAINING_LOAD.route) { TrainingLoadRoute() }
                 composable(FatigueLabScreen.WORKOUTS.route) { WorkoutsRoute() }
                 composable(FatigueLabScreen.RACES.route) {
-                    StagePlaceholderScreen(screen = FatigueLabScreen.RACES)
+                    RacesRoute()
                 }
                 composable(FatigueLabScreen.PERIOD_COMPARE.route) { PeriodCompareRoute() }
                 composable(FatigueLabScreen.VOLUME_FREQUENCY.route) { VolumeFrequencyRoute() }
@@ -260,7 +261,7 @@ fun FatigueLabScaffold(
                     )
                 }
                 composable(FatigueLabScreen.HIIT.route) {
-                    StagePlaceholderScreen(screen = FatigueLabScreen.HIIT)
+                    HiitRoute()
                 }
                 composable(FatigueLabScreen.PROGRESS.route) {
                     ProgressHubRoute(
@@ -381,13 +382,6 @@ private fun DrawerNavigationRow(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                if (screen.isPlaceholder && screen.stage != null && !selected) {
-                    Text(
-                        text = "A${screen.stage.stageNumber}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TitaniumGray,
-                    )
-                }
             }
         },
         selected = selected,

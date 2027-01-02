@@ -20,6 +20,9 @@ object UiFormat {
     fun dateLong(epochMillis: Long): String =
         format(epochMillis, "d MMM yyyy", TimeZone.getDefault())
 
+    fun dateLongUtc(epochMillis: Long): String =
+        format(epochMillis, "d MMM yyyy", TimeZone.getTimeZone("UTC"))
+
     fun dateTimeShort(epochMillis: Long): String =
         format(epochMillis, "d MMM yyyy HH:mm", TimeZone.getDefault())
 

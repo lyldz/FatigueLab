@@ -270,20 +270,6 @@
     <string name="standards_evaluated_count">%1$d / %2$d hareket değerlendirildi</string>
     <string name="standards_list_title">Hareket Standartları</string>
 
-    <!-- Aşama 6/7 yer tutucu ekranları -->
-    <string name="placeholder_stage6_badge">AŞAMA 6 • KUVVET EKRANLARI</string>
-    <string name="placeholder_stage7_badge">AŞAMA 7 • KONDİSYON &amp; YARIŞLAR</string>
-    <string name="placeholder_stage6_message">%1$s ekranı Aşama 6\'da gerçek verilerle eklenecek.</string>
-    <string name="placeholder_stage7_message">%1$s ekranı Aşama 7\'de gerçek verilerle eklenecek.</string>
-    <string name="placeholder_stage6_note">Bu ekran şimdilik gezinebilir bir yer tutucudur. Aşama 6\'da Hacim &amp; Frekans, Kişisel Rekorlar, Kuvvet Gelişimi ve Kuvvet Standartları gerçek verilerle etkinleştirilecek.</string>
-    <string name="placeholder_stage7_note">Bu ekran şimdilik gezinebilir bir yer tutucudur. Aşama 7\'de HIIT, Yarışlar &amp; Müsabakalar ve manuel kayıtlar eklenecek.</string>
-    <string name="placeholder_stage6_volume">Kas grubu bazlı haftalık set, MEV/MRV ve itiş/çekiş/bacak dengesi.</string>
-    <string name="placeholder_stage6_pr">52 haftalık rekor değişimi ve mini trend grafikleri.</string>
-    <string name="placeholder_stage6_progress">Hareket bazlı e1RM, maksimum ağırlık, hacim, tekrar ve RPE trendleri.</string>
-    <string name="placeholder_stage6_standards">Cinsiyet, yaş ve vücut ağırlığına göre kuvvet seviyesi çubukları.</string>
-    <string name="placeholder_stage7_hiit">Kondisyon seansları, HIIT kayıtları ve hibrit denge özeti.</string>
-    <string name="placeholder_stage7_races">Yarış ve müsabaka kayıtları; yalnızca kayıt olduğunda menüde otomatik görünür.</string>
-
     <!-- Ayarlar -->
     <string name="settings_title">Ayarlar</string>
     <string name="settings_subtitle">Veri kaynağı, profil, eşikler ve modül görünürlüğü.</string>
@@ -390,4 +376,88 @@
     <string name="muscle_map_select_prompt_message">Haritadaki bir bölgeye dokunarak veya yukarıdaki listeden kas seçerek detayları görün.</string>
     <string name="muscle_map_detail_exercises_title">Bu kası çalıştıran egzersizler</string>
     <string name="muscle_map_detail_no_exercises">Bu kas için kayıtlı egzersiz bulunamadı.</string>
+
+    <!-- Aşama 7 — Yarışlar & Müsabakalar -->
+    <string name="races_title">Yarışlar &amp; Müsabakalar</string>
+    <string name="races_subtitle">Yaklaşan ve tamamlanan yarışlarınızı, sonuçlarınızı ve notlarınızı tek yerde takip edin.</string>
+    <string name="races_add">Yarış Ekle</string>
+    <string name="races_summary_total">Toplam</string>
+    <string name="races_summary_upcoming">Yaklaşan</string>
+    <string name="races_summary_completed">Tamamlanan</string>
+    <string name="races_filter_label">Filtre</string>
+    <string name="races_empty_title">Henüz yarış kaydı yok</string>
+    <string name="races_empty_desc">İlk yarışınızı ekleyin; kayıt eklediğinizde menüde otomatik olarak görünür.</string>
+    <string name="races_filter_empty_title">Bu filtrede yarış yok</string>
+    <string name="races_filter_empty_desc">Başka bir filtre seçin veya yeni bir yarış kaydı ekleyin.</string>
+    <string name="races_completed_badge">Tamamlandı</string>
+    <string name="races_upcoming_badge">Yaklaşan</string>
+    <string name="races_edit">Düzenle</string>
+    <string name="races_delete">Sil</string>
+    <string name="races_new_title">Yeni Yarış</string>
+    <string name="races_edit_title">Yarışı Düzenle</string>
+    <string name="races_field_title">Yarış adı</string>
+    <string name="races_field_category">Tür</string>
+    <string name="races_field_date">Tarih (GG.AA.YYYY)</string>
+    <string name="races_field_location">Yer (isteğe bağlı)</string>
+    <string name="races_field_result">Sonuç (isteğe bağlı)</string>
+    <string name="races_field_notes">Not (isteğe bağlı)</string>
+    <string name="races_field_completed">Tamamlandı olarak işaretle</string>
+    <string name="races_save">Kaydet</string>
+    <string name="races_cancel">Vazgeç</string>
+    <string name="races_delete_dialog_title">Yarış kaydı silinsin mi?</string>
+    <string name="races_delete_dialog_message">\"%1$s\" kaydı kalıcı olarak silinecek.</string>
+    <string name="races_delete_confirm">Sil</string>
+    <string name="races_location_prefix">Yer: %1$s</string>
+    <string name="races_result_prefix">Sonuç: %1$s</string>
+    <string name="races_notes_prefix">Not: %1$s</string>
+
+    <!-- Aşama 7 — HIIT -->
+    <string name="hiit_title">HIIT</string>
+    <string name="hiit_subtitle">Kondisyon oturumlarınızı kaydedin; haftalık süre ve efor özetini inceleyin.</string>
+    <string name="hiit_add">HIIT Oturumu Ekle</string>
+    <string name="hiit_week_summary_title">Bu Hafta (Son 7 Gün)</string>
+    <string name="hiit_summary_sessions">Oturum</string>
+    <string name="hiit_summary_minutes">Toplam Süre</string>
+    <string name="hiit_summary_rpe">Ort. RPE / CR-10</string>
+    <string name="hiit_minutes_format">%1$s dk</string>
+    <string name="hiit_rpe_value_format">%1$s / 10</string>
+    <string name="hiit_chart_title">Süre ve Efor</string>
+    <string name="hiit_chart_duration">Süre (dk)</string>
+    <string name="hiit_chart_rpe">RPE / CR-10</string>
+    <string name="hiit_chart_empty">Bu hafta için grafik verisi yok.</string>
+    <string name="hiit_empty_title">Henüz HIIT oturumu yok</string>
+    <string name="hiit_empty_desc">İlk oturumunuzu ekleyin; kayıt eklediğinizde menüde otomatik olarak görünür.</string>
+    <string name="hiit_edit">Düzenle</string>
+    <string name="hiit_delete">Sil</string>
+    <string name="hiit_new_title">Yeni HIIT Oturumu</string>
+    <string name="hiit_edit_title">HIIT Oturumunu Düzenle</string>
+    <string name="hiit_field_title">Oturum adı</string>
+    <string name="hiit_field_protocol">Protokol</string>
+    <string name="hiit_field_date">Tarih (GG.AA.YYYY)</string>
+    <string name="hiit_field_duration">Süre (dk)</string>
+    <string name="hiit_field_rounds">Tur</string>
+    <string name="hiit_field_work">Çalışma (sn)</string>
+    <string name="hiit_field_rest">Dinlenme (sn)</string>
+    <string name="hiit_field_rpe">RPE / CR-10 (1-10, isteğe bağlı)</string>
+    <string name="hiit_field_notes">Not (isteğe bağlı)</string>
+    <string name="hiit_save">Kaydet</string>
+    <string name="hiit_cancel">Vazgeç</string>
+    <string name="hiit_delete_dialog_title">HIIT oturumu silinsin mi?</string>
+    <string name="hiit_delete_dialog_message">\"%1$s\" kaydı kalıcı olarak silinecek.</string>
+    <string name="hiit_delete_confirm">Sil</string>
+    <string name="hiit_detail_format">%1$d dk • %2$d tur • %3$s</string>
+    <string name="hiit_interval_format">%1$ds çalışma / %2$ds dinlenme</string>
+    <string name="hiit_rpe_format">RPE %1$d</string>
+    <string name="hiit_notes_prefix">Not: %1$s</string>
+    <string name="hiit_session_subtitle_format">%1$d dk • %2$d tur</string>
+
+    <!-- Aşama 7 — Çevrimdışı Liftosaur JSON içe aktarma -->
+    <string name="import_json_button">Liftosaur JSON İçe Aktar</string>
+    <string name="import_json_desc">API anahtarı gerekmeden Liftosaur JSON yedeğinizi çevrimdışı içe aktarın. Mevcut veriler korunur, mükerrer kayıtlar atlanır.</string>
+    <string name="import_json_reading">Dosya okunuyor…</string>
+    <string name="import_json_busy">JSON içe aktarılıyor…</string>
+    <string name="onboarding_import_title">JSON Dosyasından İçe Aktar</string>
+    <string name="onboarding_import_desc">API anahtarınız yoksa Liftosaur JSON yedeğinizi seçin; veriler cihazda işlenir ve çevrimdışı çalışır.</string>
+    <string name="onboarding_import_button">JSON Dosyasından İçe Aktar</string>
+    <string name="onboarding_import_loading">JSON dosyası içe aktarılıyor…</string>
 </resources>

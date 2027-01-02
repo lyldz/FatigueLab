@@ -10,9 +10,12 @@ import com.fatiguelab.app.domain.analytics.OverviewEngine
 import com.fatiguelab.app.domain.analytics.OverviewSummary
 import com.fatiguelab.app.domain.analytics.OverviewWindow
 import com.fatiguelab.app.domain.engine.TrainingSessionInput
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -45,6 +48,7 @@ class OverviewViewModel(
     private val refreshSource: suspend () -> String? = { null },
     private val clock: () -> Long = System::currentTimeMillis,
     private val engine: OverviewEngine = OverviewEngine(),
+    dataRevisionFlow: Flow<Int> = emptyFlow(),
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OverviewUiState())
@@ -54,6 +58,9 @@ class OverviewViewModel(
 
     init {
         load(initial = true)
+        viewModelScope.launch {
+            dataRevisionFlow.drop(1).collect { load(initial = false) }
+        }
     }
 
     /** 7 / 28 / 84 gün penceresini değiştirir; önbellekteki veriden anında hesaplar. */
@@ -175,6 +182,7 @@ class OverviewViewModel(
                             }
                         },
                         clock = System::currentTimeMillis,
+                        dataRevisionFlow = container.dataRevision,
                     ) as T
                 }
             }

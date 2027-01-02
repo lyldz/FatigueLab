@@ -1,6 +1,8 @@
 package com.fatiguelab.app.ui.screens.settings
 
 import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,6 +39,9 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.fatiguelab.app.R
+import com.fatiguelab.app.data.importer.LiftosaurFileReadResult
+import com.fatiguelab.app.data.importer.LiftosaurJsonFileReader
+import com.fatiguelab.app.data.importer.LiftosaurJsonPicker
 import com.fatiguelab.app.domain.engine.Sex
 import com.fatiguelab.app.domain.navigation.ModuleVisibility
 import com.fatiguelab.app.ui.components.InfoBanner
@@ -48,6 +54,9 @@ import com.fatiguelab.app.ui.theme.IceWhite
 import com.fatiguelab.app.ui.theme.ObsidianBg
 import com.fatiguelab.app.ui.theme.RecoveryCyan
 import com.fatiguelab.app.ui.theme.TitaniumGray
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Ayarlar ekranının üretim girişi. */
 @Composable
@@ -60,6 +69,24 @@ fun SettingsRoute(
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                when (
+                    val read = withContext(Dispatchers.IO) {
+                        LiftosaurJsonFileReader.readText(context, uri)
+                    }
+                ) {
+                    is LiftosaurFileReadResult.Success -> viewModel.importLiftosaurJson(read.text)
+                    is LiftosaurFileReadResult.Failure -> viewModel.onImportFileError(read.messageTr)
+                }
+            }
+        }
+    }
     SettingsScreen(
         state = state,
         onApiKeyChange = viewModel::onApiKeyChange,
@@ -78,6 +105,7 @@ fun SettingsRoute(
         onHiitVisibilityChange = viewModel::setHiitVisibility,
         onOpenAliases = onOpenAliases,
         onOpenAbout = onOpenAbout,
+        onImportJsonClick = { importLauncher.launch(LiftosaurJsonPicker.MIME_TYPES) },
         modifier = modifier,
     )
 }
@@ -101,6 +129,7 @@ fun SettingsScreen(
     onHiitVisibilityChange: (ModuleVisibility) -> Unit,
     onOpenAliases: () -> Unit,
     onOpenAbout: () -> Unit,
+    onImportJsonClick: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -121,6 +150,9 @@ fun SettingsScreen(
         if (state.isSyncing) {
             InfoBanner(message = stringResource(R.string.settings_sync_busy))
         }
+        if (state.isImporting) {
+            InfoBanner(message = stringResource(R.string.import_json_busy))
+        }
         if (state.statusMessage != null) {
             InfoBanner(message = state.statusMessage)
         }
@@ -134,6 +166,7 @@ fun SettingsScreen(
             onConnectWithApiKey = onConnectWithApiKey,
             onStartDemoMode = onStartDemoMode,
             onSyncNow = onSyncNow,
+            onImportJsonClick = onImportJsonClick,
         )
         ProfileCard(
             state = state,
@@ -168,6 +201,7 @@ private fun DataSourceCard(
     onConnectWithApiKey: () -> Unit,
     onStartDemoMode: () -> Unit,
     onSyncNow: () -> Unit,
+    onImportJsonClick: () -> Unit,
 ) {
     LabCard(accentColor = RecoveryCyan) {
         SectionTitle(text = stringResource(R.string.settings_source_title))
@@ -262,6 +296,31 @@ private fun DataSourceCard(
             style = MaterialTheme.typography.labelSmall,
             color = TitaniumGray,
         )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            text = stringResource(R.string.import_json_desc),
+            style = MaterialTheme.typography.bodySmall,
+            color = TitaniumGray,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        OutlinedButton(
+            onClick = onImportJsonClick,
+            enabled = !state.isBusy && !state.isImporting,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = RecoveryCyan),
+            border = BorderStroke(1.dp, RecoveryCyan.copy(alpha = 0.6f)),
+        ) {
+            if (state.isImporting) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(18.dp),
+                    strokeWidth = 2.dp,
+                    color = RecoveryCyan,
+                )
+            } else {
+                Text(text = stringResource(R.string.import_json_button))
+            }
+        }
     }
 }
 

@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** Uygulama kabuğunun (onboarding kapısı + Drawer) tek UI durumu. */
@@ -40,6 +43,7 @@ class AppShellViewModel(
     preferencesFlow: Flow<AppPreferences>,
     private val loadModuleRecords: suspend () -> ModuleRecordFlags = { ModuleRecordFlags.NONE },
     private val hasToken: suspend () -> Boolean = { false },
+    dataRevisionFlow: Flow<Int> = emptyFlow(),
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AppShellUiState())
     val uiState: StateFlow<AppShellUiState> = _uiState.asStateFlow()
@@ -61,6 +65,15 @@ class AppShellViewModel(
                     moduleRecords = records,
                     tokenPresent = token,
                 )
+            }
+        }
+        viewModelScope.launch {
+            // İlk (mevcut) sürüm değerini atla; sonraki her değişiklikte
+            // modül bayraklarını (yarış/HIIT kayıt sayıları) yeniden yükle.
+            dataRevisionFlow.drop(1).collect {
+                records = runCatching { loadModuleRecords() }.getOrDefault(ModuleRecordFlags.NONE)
+                recordsLoaded = true
+                _uiState.update { it.copy(moduleRecords = records) }
             }
         }
     }
@@ -85,6 +98,7 @@ class AppShellViewModel(
                         preferencesFlow = container.appPreferencesStore.preferencesFlow,
                         loadModuleRecords = { container.loadModuleRecordFlags() },
                         hasToken = { container.tokenStore.hasToken() },
+                        dataRevisionFlow = container.dataRevision,
                     ) as T
                 }
             }

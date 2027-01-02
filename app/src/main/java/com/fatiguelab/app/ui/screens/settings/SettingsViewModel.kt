@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.fatiguelab.app.data.FatigueLabContainer
+import com.fatiguelab.app.data.importer.LiftosaurImportResult
 import com.fatiguelab.app.data.repository.SyncResult
 import com.fatiguelab.app.data.security.AppPreferences
 import com.fatiguelab.app.domain.engine.Sex
@@ -46,6 +47,7 @@ data class SettingsUiState(
     val errorMessage: String? = null,
     val isBusy: Boolean = false,
     val isSyncing: Boolean = false,
+    val isImporting: Boolean = false,
 ) {
     val isDemoMode: Boolean get() = preferences.demoModeEnabled
     val dataSourceLabel: String get() = if (preferences.demoModeEnabled) "Demo Modu" else "Liftosaur API"
@@ -69,6 +71,10 @@ class SettingsViewModel(
     private val setModuleVisibility: suspend (ModuleVisibilityPreferences) -> Unit,
     private val performSync: suspend () -> String? = { null },
     private val scheduleWork: suspend () -> Unit = {},
+    private val importJson: suspend (String) -> LiftosaurImportResult = {
+        LiftosaurImportResult.Failure("Liftosaur JSON içe aktarma yapılandırılmamış.")
+    },
+    private val afterImport: suspend (LiftosaurImportResult.Success) -> Unit = {},
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SettingsUiState())
@@ -298,6 +304,61 @@ class SettingsViewModel(
         }
     }
 
+    /**
+     * SAF ile seçilen Liftosaur JSON metnini içe aktarır. Başarılı içe aktarmada
+     * Türkçe özet (`X yeni antrenman eklendi, Y mükerrer atlandı`) gösterilir,
+     * yorgunluk önbelleği/modül bayrakları tazelenir; hatalı dosyada mevcut
+     * veritabanı korunur ve hata mesajı gösterilir.
+     */
+    fun importLiftosaurJson(content: String) {
+        if (_uiState.value.isBusy || _uiState.value.isImporting) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    isImporting = true,
+                    apiKeyError = null,
+                    errorMessage = null,
+                    statusMessage = null,
+                )
+            }
+            val result = runCatching { importJson(content) }.getOrElse { error ->
+                LiftosaurImportResult.Failure(error.message ?: "Liftosaur JSON içe aktarılamadı.")
+            }
+            when (result) {
+                is LiftosaurImportResult.Success -> {
+                    runCatching { afterImport(result) }
+                    _uiState.update {
+                        it.copy(
+                            isImporting = false,
+                            statusMessage = result.message,
+                        )
+                    }
+                    reload(syncFields = false)
+                }
+
+                is LiftosaurImportResult.Failure -> {
+                    _uiState.update {
+                        it.copy(
+                            isImporting = false,
+                            errorMessage = result.message,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /** Dosya okuma (SAF) hatasını kullanıcıya gösterir. */
+    fun onImportFileError(message: String) {
+        _uiState.update {
+            it.copy(
+                isImporting = false,
+                errorMessage = message,
+                statusMessage = null,
+            )
+        }
+    }
+
     private fun updateModuleVisibility(
         transform: (ModuleVisibilityPreferences) -> ModuleVisibilityPreferences,
     ) {
@@ -419,6 +480,18 @@ class SettingsViewModel(
                             }
                         },
                         scheduleWork = {
+                            FatigueWorkScheduler.scheduleForCurrentMode(
+                                context = appContext,
+                                appPreferencesStore = container.appPreferencesStore,
+                                periodic = true,
+                            )
+                        },
+                        importJson = { content ->
+                            container.jsonImporter.importText(content)
+                        },
+                        afterImport = {
+                            runCatching { container.refreshFatigueSnapshotLocally() }
+                            container.notifyDataChanged()
                             FatigueWorkScheduler.scheduleForCurrentMode(
                                 context = appContext,
                                 appPreferencesStore = container.appPreferencesStore,

@@ -135,12 +135,11 @@ enum class FatigueLabScreen(
     ;
 
     /**
-     * Henüz gerçek içeriği gelmemiş Aşama 7 ekranları. Yan menüde `A7`
-     * rozeti yalnızca bu ekranlarda gösterilir; Aşama 6 kuvvet ekranları
-     * gerçek ekranlarla değiştirildi.
+     * Aşama 6 ve Aşama 7 ile tüm 11 Drawer ekranı gerçek içeriğe bağlandı;
+     * geriye dönük uyumluluk için özellik daima `false` döner.
      */
     val isPlaceholder: Boolean
-        get() = this == RACES || this == HIIT
+        get() = false
 
     companion object {
         /** Yan menüde listelenen 11 ekran (kategori başlığı olanlar). */
